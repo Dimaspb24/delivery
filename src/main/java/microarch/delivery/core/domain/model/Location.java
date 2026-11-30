@@ -1,5 +1,6 @@
 package microarch.delivery.core.domain.model;
 
+import jakarta.persistence.Embeddable;
 import java.util.List;
 import libs.ddd.ValueObject;
 import libs.errs.Error;
@@ -7,6 +8,7 @@ import libs.errs.Guard;
 import libs.errs.Result;
 import lombok.Getter;
 
+@Embeddable
 @Getter
 public final class Location extends ValueObject<Location> {
 
@@ -15,6 +17,10 @@ public final class Location extends ValueObject<Location> {
 
     private final int x;
     private final int y;
+
+    protected Location() {
+        this(MIN_COORDINATE, MIN_COORDINATE);
+    }
 
     private Location(int x, int y) {
         this.x = x;
