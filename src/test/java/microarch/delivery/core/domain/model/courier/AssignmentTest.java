@@ -2,12 +2,12 @@ package microarch.delivery.core.domain.model.courier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.UUID;
 import java.util.stream.Stream;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
-import microarch.delivery.core.domain.model.order.OrderId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -17,7 +17,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 class AssignmentTest {
 
-    private static final OrderId ORDER_ID = OrderId.fromString("01890f4b-1ec7-7cc2-98c4-dc0c0c07398f");
+    private static final UUID ORDER_ID = UUID.fromString("6e1d7031-f3d2-48b0-ab14-4143fca037ab");
     private static final Volume ORDER_VOLUME = Volume.mustCreate(5);
     private static final Location ORDER_LOCATION = Location.mustCreate(4, 5);
 
@@ -27,7 +27,7 @@ class AssignmentTest {
 
         assertThat(result.isSuccess()).isTrue();
         var assignment = result.getValue();
-        assertThat(assignment.getId().value().javaUUID().version()).isEqualTo(7);
+        assertThat(assignment.getId()).isNotNull().isNotEqualTo(new UUID(0, 0));
         assertThat(assignment.getOrderId()).isEqualTo(ORDER_ID);
         assertThat(assignment.getVolume()).isEqualTo(ORDER_VOLUME);
         assertThat(assignment.getLocation()).isEqualTo(ORDER_LOCATION);
@@ -36,7 +36,7 @@ class AssignmentTest {
 
     @ParameterizedTest(name = "{0} is required")
     @MethodSource("missingRequiredFields")
-    void rejectsMissingRequiredFields(String field, OrderId orderId, Volume volume, Location location) {
+    void rejectsMissingRequiredFields(String field, UUID orderId, Volume volume, Location location) {
         var result = Assignment.create(orderId, volume, location);
 
         assertThat(result.isFailure()).isTrue();
@@ -46,6 +46,7 @@ class AssignmentTest {
     private static Stream<Arguments> missingRequiredFields() {
         return Stream.of(
                 Arguments.of("orderId", null, ORDER_VOLUME, ORDER_LOCATION),
+                Arguments.of("orderId", new UUID(0, 0), ORDER_VOLUME, ORDER_LOCATION),
                 Arguments.of("volume", ORDER_ID, null, ORDER_LOCATION),
                 Arguments.of("location", ORDER_ID, ORDER_VOLUME, null));
     }
