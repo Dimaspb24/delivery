@@ -6,26 +6,25 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
-import java.util.UUID;
 import libs.ddd.BaseEntity;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
-import libs.errs.Guard;
 import libs.errs.Result;
 import libs.errs.UnitResult;
 import lombok.Getter;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
+import microarch.delivery.core.domain.model.order.OrderId;
 
 @Entity
 @Table(name = "assignments")
 @Getter
-public class Assignment extends BaseEntity<UUID> {
+public class Assignment extends BaseEntity<AssignmentId> {
 
     private static final int MAX_COMPLETION_DISTANCE = 1;
 
     @Column(name = "order_id", nullable = false, unique = true, updatable = false)
-    private UUID orderId;
+    private OrderId orderId;
 
     @Embedded
     private Volume volume;
@@ -40,18 +39,17 @@ public class Assignment extends BaseEntity<UUID> {
     protected Assignment() {
     }
 
-    private Assignment(UUID orderId, Volume volume, Location location) {
-        super(UUID.randomUUID());
+    private Assignment(OrderId orderId, Volume volume, Location location) {
+        super(AssignmentId.generate());
         this.orderId = orderId;
         this.volume = volume;
         this.location = location;
         this.status = AssignmentStatus.ASSIGNED;
     }
 
-    public static Result<Assignment, Error> create(UUID orderId, Volume volume, Location location) {
-        var orderIdError = Guard.againstNullOrEmpty(orderId, "orderId");
-        if (orderIdError != null) {
-            return Result.failure(orderIdError);
+    public static Result<Assignment, Error> create(OrderId orderId, Volume volume, Location location) {
+        if (orderId == null) {
+            return Result.failure(GeneralErrors.valueIsRequired("orderId"));
         }
         if (volume == null) {
             return Result.failure(GeneralErrors.valueIsRequired("volume"));
