@@ -1,6 +1,5 @@
 package microarch.delivery.core.domain.model;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.util.List;
 import libs.ddd.ValueObject;
@@ -16,10 +15,7 @@ public final class Location extends ValueObject<Location> {
     private static final int MIN_COORDINATE = 1;
     private static final int MAX_COORDINATE = 10;
 
-    @Column(nullable = false, updatable = false)
     private final int x;
-
-    @Column(nullable = false, updatable = false)
     private final int y;
 
     protected Location() {

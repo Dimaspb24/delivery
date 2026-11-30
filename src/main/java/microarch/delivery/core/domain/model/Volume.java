@@ -13,7 +13,7 @@ import lombok.Getter;
 @Getter
 public final class Volume extends ValueObject<Volume> {
 
-    @Column(name = "volume", nullable = false, updatable = false)
+    @Column(name = "volume")
     private final int liters;
 
     protected Volume() {
