@@ -11,7 +11,6 @@ import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.Result;
 import libs.errs.UnitResult;
-import lombok.AccessLevel;
 import lombok.Getter;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
@@ -33,7 +32,6 @@ public class Assignment extends BaseEntity<AssignmentId> {
     @Embedded
     private Location location;
 
-    @Getter(AccessLevel.NONE)
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AssignmentStatus status;
@@ -63,10 +61,6 @@ public class Assignment extends BaseEntity<AssignmentId> {
         return Result.success(new Assignment(orderId, volume, location));
     }
 
-    public boolean isCompleted() {
-        return status == AssignmentStatus.COMPLETED;
-    }
-
     public UnitResult<Error> complete(Location courierLocation) {
         if (courierLocation == null) {
             return UnitResult.failure(GeneralErrors.valueIsRequired("courierLocation"));
@@ -83,7 +77,7 @@ public class Assignment extends BaseEntity<AssignmentId> {
         return UnitResult.success();
     }
 
-    private enum AssignmentStatus {
+    public enum AssignmentStatus {
         ASSIGNED,
         COMPLETED
     }

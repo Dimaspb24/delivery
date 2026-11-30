@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.courier.Assignment;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
 import microarch.delivery.core.domain.model.order.OrderId;
 import org.hibernate.boot.MetadataSources;
 import org.hibernate.boot.registry.StandardServiceRegistryBuilder;
@@ -40,7 +41,7 @@ class AssignmentPersistenceTest {
                 assertThat(byId).isNotNull();
                 assertThat(byId.getId()).isEqualTo(assignmentId);
                 assertThat(byId.getOrderId()).isEqualTo(orderId);
-                assertThat(byId.isCompleted()).isTrue();
+                assertThat(byId.getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
                 assertThat(byOrderId.getId()).isEqualTo(assignmentId);
             });
         } finally {

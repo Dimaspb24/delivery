@@ -6,6 +6,7 @@ import java.util.stream.Stream;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
 import microarch.delivery.core.domain.model.order.OrderId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,7 +31,7 @@ class AssignmentTest {
         assertThat(assignment.getOrderId()).isEqualTo(ORDER_ID);
         assertThat(assignment.getVolume()).isEqualTo(ORDER_VOLUME);
         assertThat(assignment.getLocation()).isEqualTo(ORDER_LOCATION);
-        assertThat(assignment.isCompleted()).isFalse();
+        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
     }
 
     @ParameterizedTest(name = "{0} is required")
@@ -71,7 +72,7 @@ class AssignmentTest {
         var result = assignment.complete(Location.mustCreate(courierX, courierY));
 
         assertThat(result.isSuccess()).isTrue();
-        assertThat(assignment.isCompleted()).isTrue();
+        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
     }
 
     @ParameterizedTest
@@ -83,7 +84,7 @@ class AssignmentTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError().getCode()).isEqualTo("assignment.courier.too.far");
-        assertThat(assignment.isCompleted()).isFalse();
+        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
     }
 
     @Test
@@ -94,7 +95,7 @@ class AssignmentTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError()).isEqualTo(GeneralErrors.valueIsRequired("courierLocation"));
-        assertThat(assignment.isCompleted()).isFalse();
+        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
     }
 
     @Test
@@ -106,7 +107,7 @@ class AssignmentTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError().getCode()).isEqualTo("assignment.already.completed");
-        assertThat(assignment.isCompleted()).isTrue();
+        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
     }
 
     private static Assignment createAssignment() {
