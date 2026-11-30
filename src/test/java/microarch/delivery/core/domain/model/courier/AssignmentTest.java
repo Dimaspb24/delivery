@@ -30,7 +30,7 @@ class AssignmentTest {
         assertThat(assignment.getOrderId()).isEqualTo(ORDER_ID);
         assertThat(assignment.getVolume()).isEqualTo(ORDER_VOLUME);
         assertThat(assignment.getLocation()).isEqualTo(ORDER_LOCATION);
-        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
+        assertThat(assignment.isCompleted()).isFalse();
     }
 
     @ParameterizedTest(name = "{0} is required")
@@ -71,7 +71,7 @@ class AssignmentTest {
         var result = assignment.complete(Location.mustCreate(courierX, courierY));
 
         assertThat(result.isSuccess()).isTrue();
-        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
+        assertThat(assignment.isCompleted()).isTrue();
     }
 
     @ParameterizedTest
@@ -83,7 +83,7 @@ class AssignmentTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError().getCode()).isEqualTo("assignment.courier.too.far");
-        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
+        assertThat(assignment.isCompleted()).isFalse();
     }
 
     @Test
@@ -94,7 +94,7 @@ class AssignmentTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError()).isEqualTo(GeneralErrors.valueIsRequired("courierLocation"));
-        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED);
+        assertThat(assignment.isCompleted()).isFalse();
     }
 
     @Test
@@ -106,7 +106,7 @@ class AssignmentTest {
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError().getCode()).isEqualTo("assignment.already.completed");
-        assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED);
+        assertThat(assignment.isCompleted()).isTrue();
     }
 
     private static Assignment createAssignment() {

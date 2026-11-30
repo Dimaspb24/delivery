@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class AssignmentPersistenceTest {
 
     @Test
-    void savesAndLoadsTypedUuidIdentifiers() {
+    void savesAndLoadsCompletedAssignmentWithTypedUuidIdentifiers() {
         var registry = new StandardServiceRegistryBuilder()
                 .applySetting("hibernate.connection.url", "jdbc:h2:mem:assignment_uuid;MODE=PostgreSQL")
                 .applySetting("hibernate.connection.driver_class", "org.h2.Driver")
@@ -27,6 +27,7 @@ class AssignmentPersistenceTest {
             var orderId = OrderId.fromString("01890f4b-1ec7-7cc2-98c4-dc0c0c07398f");
             var assignment = Assignment.create(orderId, Volume.mustCreate(5), Location.mustCreate(4, 5))
                     .getValueOrThrow();
+            assignment.complete(assignment.getLocation()).getOrElseThrow();
             var assignmentId = assignment.getId();
             sessions.inTransaction(session -> session.persist(assignment));
 
@@ -39,6 +40,7 @@ class AssignmentPersistenceTest {
                 assertThat(byId).isNotNull();
                 assertThat(byId.getId()).isEqualTo(assignmentId);
                 assertThat(byId.getOrderId()).isEqualTo(orderId);
+                assertThat(byId.isCompleted()).isTrue();
                 assertThat(byOrderId.getId()).isEqualTo(assignmentId);
             });
         } finally {
