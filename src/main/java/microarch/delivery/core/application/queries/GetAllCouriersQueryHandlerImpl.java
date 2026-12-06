@@ -17,7 +17,7 @@ public class GetAllCouriersQueryHandlerImpl implements GetAllCouriersQueryHandle
 
     @Override
     @Transactional(readOnly = true)
-    public List<CourierDto> handle(GetAllCouriersQuery query) {
+    public List<CourierDto> handle() {
         return entityManager.createQuery("""
                 SELECT new microarch.delivery.core.application.queries.dto.CourierDto(c.id, c.name, c.location)
                 FROM Courier c

@@ -70,13 +70,19 @@ public class Order extends Aggregate<UUID> {
         return UnitResult.success();
     }
 
-    public UnitResult<Error> complete() {
+    public UnitResult<Error> checkCompletionAllowed() {
         if (status != Status.ASSIGNED) {
             return UnitResult.failure(Errors.notAssigned());
         }
-
-        status = Status.COMPLETED;
         return UnitResult.success();
+    }
+
+    public UnitResult<Error> complete() {
+        var allowed = checkCompletionAllowed();
+        if (allowed.isSuccess()) {
+            status = Status.COMPLETED;
+        }
+        return allowed;
     }
 
     public enum Status {

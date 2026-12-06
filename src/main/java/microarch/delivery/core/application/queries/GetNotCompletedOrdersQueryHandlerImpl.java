@@ -18,7 +18,7 @@ public class GetNotCompletedOrdersQueryHandlerImpl implements GetNotCompletedOrd
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrderDto> handle(GetNotCompletedOrdersQuery query) {
+    public List<OrderDto> handle() {
         return entityManager.createQuery("""
                 SELECT new microarch.delivery.core.application.queries.dto.OrderDto(o.id, o.location)
                 FROM Order o

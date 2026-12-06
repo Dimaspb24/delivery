@@ -5,5 +5,5 @@ import microarch.delivery.core.application.queries.dto.CourierDto;
 
 public interface GetAllCouriersQueryHandler {
 
-    List<CourierDto> handle(GetAllCouriersQuery query);
+    List<CourierDto> handle();
 }

@@ -5,5 +5,5 @@ import microarch.delivery.core.application.queries.dto.OrderDto;
 
 public interface GetNotCompletedOrdersQueryHandler {
 
-    List<OrderDto> handle(GetNotCompletedOrdersQuery query);
+    List<OrderDto> handle();
 }

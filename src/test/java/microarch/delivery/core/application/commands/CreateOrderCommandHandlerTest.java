@@ -25,7 +25,7 @@ class CreateOrderCommandHandlerTest {
 
         assertThat(result.getValueOrThrow()).isEqualTo(orderId);
         var orderCaptor = ArgumentCaptor.forClass(Order.class);
-        verify(orders).add(orderCaptor.capture());
+        verify(orders).addIfAbsent(orderCaptor.capture());
         var order = orderCaptor.getValue();
         assertThat(order.getId()).isEqualTo(orderId);
         assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);

@@ -9,6 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
+import microarch.delivery.core.domain.model.Location;
+import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
@@ -70,6 +72,21 @@ class OrderRepositoryIntegrationTest extends PostgresIntegrationTestBase {
 
         assertThatThrownBy(() -> repository.add(existing)).isInstanceOf(DataIntegrityViolationException.class);
         assertThat(repository.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.CREATED);
+    }
+
+    @Test
+    void addingIfAbsentLeavesExistingOrderUntouched() {
+        var order = newCompletedOrder();
+        repository.add(order);
+        var duplicate = Order.create(order.getId(), Location.mustCreate(10, 10), Volume.mustCreate(9))
+                .getValueOrThrow();
+
+        repository.addIfAbsent(duplicate);
+
+        var stored = repository.findById(order.getId()).orElseThrow();
+        assertThat(stored.getLocation()).isEqualTo(order.getLocation());
+        assertThat(stored.getVolume()).isEqualTo(order.getVolume());
+        assertThat(stored.getStatus()).isEqualTo(Order.Status.COMPLETED);
     }
 
     @Test

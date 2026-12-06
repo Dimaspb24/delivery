@@ -13,9 +13,7 @@ import microarch.delivery.core.application.commands.CreateOrderCommand;
 import microarch.delivery.core.application.commands.CreateOrderCommandHandler;
 import microarch.delivery.core.application.commands.MoveCourierCommand;
 import microarch.delivery.core.application.commands.MoveCourierCommandHandler;
-import microarch.delivery.core.application.queries.GetAllCouriersQuery;
 import microarch.delivery.core.application.queries.GetAllCouriersQueryHandler;
-import microarch.delivery.core.application.queries.GetNotCompletedOrdersQuery;
 import microarch.delivery.core.application.queries.GetNotCompletedOrdersQueryHandler;
 import microarch.delivery.core.application.queries.dto.CourierDto;
 import microarch.delivery.core.domain.model.Location;
@@ -54,17 +52,15 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
                 .getValueOrThrow();
         createOrder.handle(orderCommand).getValueOrThrow();
         var courierId = createCourier.handle(CreateCourierCommand.create("Alex").getValueOrThrow()).getValueOrThrow();
-        var courierQuery = new GetAllCouriersQuery();
-        assertThat(getCouriers.handle(courierQuery)).containsExactly(new CourierDto(courierId, "Alex",
+        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex",
                 Location.mustCreate(1, 1)));
 
-        var orderQuery = new GetNotCompletedOrdersQuery();
-        var openOrders = getOrders.handle(orderQuery);
+        var openOrders = getOrders.handle();
         assertThat(openOrders).singleElement().satisfies(order -> assertThat(order.id()).isEqualTo(orderId));
         var destination = openOrders.getFirst().location();
 
         assertThat(assignOrder.handle().getValueOrThrow().getId()).isEqualTo(courierId);
-        assertThat(getOrders.handle(orderQuery)).isEqualTo(openOrders);
+        assertThat(getOrders.handle()).isEqualTo(openOrders);
 
         for (int x = 2; x <= destination.getX(); x++) {
             moveTo(courierId, Location.mustCreate(x, 1));
@@ -75,14 +71,33 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
         int adjacentX = destination.getX() == 1 ? 2 : destination.getX() - 1;
         var adjacent = Location.mustCreate(adjacentX, destination.getY());
         moveTo(courierId, adjacent);
-        assertThat(getCouriers.handle(courierQuery)).containsExactly(new CourierDto(courierId, "Alex", adjacent));
+        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", adjacent));
 
         completeOrder.handle(CompleteOrderCommand.create(courierId, orderId).getValueOrThrow()).getOrElseThrow();
 
-        assertThat(getOrders.handle(orderQuery)).isEmpty();
+        assertThat(getOrders.handle()).isEmpty();
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(Order.Status.COMPLETED);
         assertThat(couriers.findById(courierId).orElseThrow().getAssignments()).singleElement()
                 .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED));
+    }
+
+    @Test
+    void repeatedCreateOrderReturnsExistingIdAndKeepsOriginalOrder() {
+        var orderId = UUID.randomUUID();
+        var original = CreateOrderCommand.create(orderId, "Spain", "Madrid", "Calle Mayor", "10", "2", 5)
+                .getValueOrThrow();
+        createOrder.handle(original).getValueOrThrow();
+        var saved = orders.findById(orderId).orElseThrow();
+
+        var repeated = CreateOrderCommand.create(orderId, "Spain", "Madrid", "Calle Mayor", "11", "2", 9)
+                .getValueOrThrow();
+        var result = createOrder.handle(repeated);
+
+        assertThat(result.getValueOrThrow()).isEqualTo(orderId);
+        assertThat(getOrders.handle()).hasSize(1);
+        var restored = orders.findById(orderId).orElseThrow();
+        assertThat(restored.getLocation()).isEqualTo(saved.getLocation());
+        assertThat(restored.getVolume()).isEqualTo(saved.getVolume());
     }
 
     private void moveTo(UUID courierId, Location location) {

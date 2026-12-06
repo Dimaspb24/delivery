@@ -3,7 +3,6 @@ package microarch.delivery.core.application.commands;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.UnitResult;
-import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.CourierRepository;
 import microarch.delivery.core.ports.OrderRepository;
 import org.springframework.stereotype.Service;
@@ -34,8 +33,9 @@ public class CompleteOrderCommandHandlerImpl implements CompleteOrderCommandHand
         }
 
         var order = foundOrder.get();
-        if (order.getStatus() != Order.Status.ASSIGNED) {
-            return UnitResult.failure(Order.Errors.notAssigned());
+        var allowed = order.checkCompletionAllowed();
+        if (allowed.isFailure()) {
+            return allowed;
         }
 
         var courier = foundCourier.get();

@@ -43,4 +43,25 @@ class CompleteOrderCommandHandlerTest {
         verify(orders).findById(order.getId());
         verifyNoMoreInteractions(couriers, orders);
     }
+
+    @Test
+    void rejectsUnassignedOrderBeforeChangingTheAssignment() {
+        var location = Location.mustCreate(1, 1);
+        var courier = Courier.create("Alex", location).getValueOrThrow();
+        var order = Order.create(UUID.randomUUID(), location, Volume.mustCreate(5)).getValueOrThrow();
+        courier.assignOrder(order.getId(), order.getVolume(), order.getLocation()).getOrElseThrow();
+        when(couriers.findByIdForUpdate(courier.getId())).thenReturn(Optional.of(courier));
+        when(orders.findById(order.getId())).thenReturn(Optional.of(order));
+
+        var command = CompleteOrderCommand.create(courier.getId(), order.getId()).getValueOrThrow();
+        var result = handler.handle(command);
+
+        assertThat(result.getError()).isEqualTo(Order.Errors.notAssigned());
+        assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
+        assertThat(courier.getAssignments()).singleElement()
+                .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED));
+        verify(couriers).findByIdForUpdate(courier.getId());
+        verify(orders).findById(order.getId());
+        verifyNoMoreInteractions(couriers, orders);
+    }
 }

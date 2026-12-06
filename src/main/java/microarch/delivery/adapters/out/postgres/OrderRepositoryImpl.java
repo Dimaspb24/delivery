@@ -8,6 +8,7 @@ import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.OrderRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class OrderRepositoryImpl implements OrderRepository {
@@ -24,6 +25,14 @@ public class OrderRepositoryImpl implements OrderRepository {
             throw new DataIntegrityViolationException("Order already exists: " + order.getId());
         }
         jpa.save(order);
+    }
+
+    @Override
+    @Transactional
+    public void addIfAbsent(Order order) {
+        var location = order.getLocation();
+        jpa.insertIfAbsent(order.getId(), location.getX(), location.getY(), order.getVolume().getLiters(),
+                order.getStatus().name());
     }
 
     @Override
