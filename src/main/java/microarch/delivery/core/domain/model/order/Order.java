@@ -34,7 +34,7 @@ public class Order extends Aggregate<UUID> {
     private Volume volume;
 
     @Enumerated(EnumType.STRING)
-    private OrderStatus status;
+    private Status status;
 
     protected Order() {
     }
@@ -43,7 +43,7 @@ public class Order extends Aggregate<UUID> {
         super(id);
         this.location = location;
         this.volume = volume;
-        this.status = OrderStatus.CREATED;
+        this.status = Status.CREATED;
     }
 
     public static Result<Order, Error> create(UUID id, Location location, Volume volume) {
@@ -62,20 +62,40 @@ public class Order extends Aggregate<UUID> {
     }
 
     public UnitResult<Error> assign() {
-        if (status != OrderStatus.CREATED) {
-            return UnitResult.failure(Error.of("order.not.created", "Only a created order can be assigned."));
+        if (status != Status.CREATED) {
+            return UnitResult.failure(Errors.notCreated());
         }
 
-        status = OrderStatus.ASSIGNED;
+        status = Status.ASSIGNED;
         return UnitResult.success();
     }
 
     public UnitResult<Error> complete() {
-        if (status != OrderStatus.ASSIGNED) {
-            return UnitResult.failure(Error.of("order.not.assigned", "Only an assigned order can be completed."));
+        if (status != Status.ASSIGNED) {
+            return UnitResult.failure(Errors.notAssigned());
         }
 
-        status = OrderStatus.COMPLETED;
+        status = Status.COMPLETED;
         return UnitResult.success();
+    }
+
+    public enum Status {
+        CREATED,
+        ASSIGNED,
+        COMPLETED
+    }
+
+    public static final class Errors {
+
+        private Errors() {
+        }
+
+        public static Error notCreated() {
+            return Error.of("order.not.created", "Only a created order can be assigned.");
+        }
+
+        public static Error notAssigned() {
+            return Error.of("order.not.assigned", "Only an assigned order can be completed.");
+        }
     }
 }

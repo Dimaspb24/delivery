@@ -93,10 +93,10 @@ public class Courier extends Aggregate<UUID> {
             return UnitResult.failure(candidate.getError());
         }
         if (findAssignment(orderId) != null) {
-            return UnitResult.failure(Error.of("courier.order.already.assigned", "The order already has an assignment."));
+            return UnitResult.failure(Errors.orderAlreadyAssigned());
         }
         if (!canTakeOrder(volume)) {
-            return UnitResult.failure(Error.of("courier.capacity.exceeded", "The order exceeds the courier's capacity."));
+            return UnitResult.failure(Errors.capacityExceeded());
         }
 
         assignments.add(candidate.getValue());
@@ -111,7 +111,7 @@ public class Courier extends Aggregate<UUID> {
 
         var assignment = findAssignment(orderId);
         if (assignment == null) {
-            return UnitResult.failure(GeneralErrors.notFound("assignment for order", orderId));
+            return UnitResult.failure(Errors.assignmentNotFound(orderId));
         }
 
         return assignment.complete(location);
@@ -122,7 +122,7 @@ public class Courier extends Aggregate<UUID> {
             return UnitResult.failure(GeneralErrors.valueIsRequired("destination"));
         }
         if (location.distanceTo(destination) > MAX_MOVE_DISTANCE) {
-            return UnitResult.failure(Error.of("courier.move.too.far", "The courier can move at most one step."));
+            return UnitResult.failure(Errors.moveTooFar());
         }
 
         location = destination;
@@ -134,5 +134,27 @@ public class Courier extends Aggregate<UUID> {
                 .filter(assignment -> orderId.equals(assignment.getOrderId()))
                 .findFirst()
                 .orElse(null);
+    }
+
+    public static final class Errors {
+
+        private Errors() {
+        }
+
+        public static Error orderAlreadyAssigned() {
+            return Error.of("courier.order.already.assigned", "The order already has an assignment.");
+        }
+
+        public static Error capacityExceeded() {
+            return Error.of("courier.capacity.exceeded", "The order exceeds the courier's capacity.");
+        }
+
+        public static Error assignmentNotFound(UUID orderId) {
+            return GeneralErrors.notFound("assignment for order", orderId);
+        }
+
+        public static Error moveTooFar() {
+            return Error.of("courier.move.too.far", "The courier can move at most one step.");
+        }
     }
 }

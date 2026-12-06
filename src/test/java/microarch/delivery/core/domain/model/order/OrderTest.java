@@ -27,7 +27,7 @@ class OrderTest {
         assertThat(order.getId()).isEqualTo(BASKET_ID);
         assertThat(order.getLocation()).isEqualTo(DESTINATION);
         assertThat(order.getVolume()).isEqualTo(VOLUME);
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.CREATED);
+        assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
     }
 
     @ParameterizedTest(name = "{0} is required")
@@ -53,11 +53,11 @@ class OrderTest {
 
         var assignment = order.assign();
         assertThat(assignment.isSuccess()).isTrue();
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.ASSIGNED);
+        assertThat(order.getStatus()).isEqualTo(Order.Status.ASSIGNED);
 
         var completion = order.complete();
         assertThat(completion.isSuccess()).isTrue();
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(order.getStatus()).isEqualTo(Order.Status.COMPLETED);
     }
 
     @Test
@@ -67,8 +67,8 @@ class OrderTest {
         var result = order.complete();
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError().getCode()).isEqualTo("order.not.assigned");
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.CREATED);
+        assertThat(result.getError()).isEqualTo(Order.Errors.notAssigned());
+        assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
     }
 
     @Test
@@ -79,8 +79,8 @@ class OrderTest {
         var result = order.assign();
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError().getCode()).isEqualTo("order.not.created");
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.ASSIGNED);
+        assertThat(result.getError()).isEqualTo(Order.Errors.notCreated());
+        assertThat(order.getStatus()).isEqualTo(Order.Status.ASSIGNED);
     }
 
     @Test
@@ -91,7 +91,7 @@ class OrderTest {
 
         assertThat(order.assign().isFailure()).isTrue();
         assertThat(order.complete().isFailure()).isTrue();
-        assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(order.getStatus()).isEqualTo(Order.Status.COMPLETED);
     }
 
     @Test

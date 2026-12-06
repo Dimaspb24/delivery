@@ -85,7 +85,7 @@ class CourierTest {
         var result = courier.assignOrder(SECOND_ORDER, tooLarge, START);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError().getCode()).isEqualTo("courier.capacity.exceeded");
+        assertThat(result.getError()).isEqualTo(Courier.Errors.capacityExceeded());
         assertThat(courier.getAssignments()).hasSize(1);
     }
 
@@ -98,7 +98,7 @@ class CourierTest {
         var result = courier.assignOrder(FIRST_ORDER, volume, START);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError().getCode()).isEqualTo("courier.order.already.assigned");
+        assertThat(result.getError()).isEqualTo(Courier.Errors.orderAlreadyAssigned());
         assertThat(courier.getAssignments()).hasSize(1);
     }
 
@@ -154,7 +154,7 @@ class CourierTest {
         var invalid = courier.completeAssignment(null);
 
         assertThat(missing.isFailure()).isTrue();
-        assertThat(missing.getError().getCode()).isEqualTo("record.not.found");
+        assertThat(missing.getError()).isEqualTo(Courier.Errors.assignmentNotFound(FIRST_ORDER));
         assertThat(invalid.isFailure()).isTrue();
         assertThat(invalid.getError()).isEqualTo(GeneralErrors.valueIsRequired("orderId"));
     }
@@ -179,7 +179,7 @@ class CourierTest {
         var result = courier.moveTo(Location.mustCreate(x, y));
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError().getCode()).isEqualTo("courier.move.too.far");
+        assertThat(result.getError()).isEqualTo(Courier.Errors.moveTooFar());
         assertThat(courier.getLocation()).isEqualTo(START);
     }
 
