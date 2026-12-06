@@ -4,6 +4,7 @@ import static microarch.delivery.adapters.in.http.HttpRequestException.ensureSuc
 import static microarch.delivery.adapters.in.http.HttpRequestException.valueOrThrow;
 
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.adapters.in.http.api.MoveCourierApi;
 import microarch.delivery.adapters.in.http.model.Location;
 import microarch.delivery.core.application.commands.MoveCourierCommand;
@@ -13,13 +14,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 public class MoveCourierController implements MoveCourierApi {
 
     private final MoveCourierCommandHandler handler;
-
-    public MoveCourierController(MoveCourierCommandHandler handler) {
-        this.handler = handler;
-    }
 
     @Override
     public ResponseEntity<Void> moveCourier(UUID courierId, Location request) {

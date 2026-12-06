@@ -33,6 +33,9 @@ spring:
     name: delivery
 
 app:
+  jobs:
+    assign-orders:
+      interval: ${ASSIGN_ORDERS_INTERVAL:1s}
   grpc:
     geo-service:
       host: ${GEO_SERVICE_GRPC_HOST:0.0.0.0}

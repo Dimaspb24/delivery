@@ -2,6 +2,7 @@ package microarch.delivery.adapters.in.http;
 
 import static microarch.delivery.adapters.in.http.HttpRequestException.valueOrThrow;
 
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.adapters.in.http.api.CreateOrderApi;
 import microarch.delivery.adapters.in.http.model.CreateOrderResponse;
 import microarch.delivery.adapters.in.http.model.NewOrder;
@@ -12,13 +13,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 public class CreateOrderController implements CreateOrderApi {
 
     private final CreateOrderCommandHandler handler;
-
-    public CreateOrderController(CreateOrderCommandHandler handler) {
-        this.handler = handler;
-    }
 
     @Override
     public ResponseEntity<CreateOrderResponse> createOrder(NewOrder request) {

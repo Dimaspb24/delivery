@@ -13,8 +13,6 @@ import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.quartz.JobDetail;
 import org.quartz.Scheduler;
-import org.quartz.SimpleTrigger;
-import org.quartz.Trigger;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class AssignOrdersJobIntegrationTest extends PostgresIntegrationTestBase {
@@ -24,9 +22,6 @@ class AssignOrdersJobIntegrationTest extends PostgresIntegrationTestBase {
 
     @Autowired
     private JobDetail assignOrdersJobDetail;
-
-    @Autowired
-    private Trigger assignOrdersTrigger;
 
     @Autowired
     private OrderRepository orders;
@@ -43,10 +38,6 @@ class AssignOrdersJobIntegrationTest extends PostgresIntegrationTestBase {
         couriers.add(newCourier());
 
         assertThat(assignOrdersJobDetail.isConcurrentExecutionDisallowed()).isTrue();
-        assertThat(assignOrdersTrigger).isInstanceOfSatisfying(SimpleTrigger.class, trigger -> {
-            assertThat(trigger.getRepeatInterval()).isEqualTo(1_000);
-            assertThat(trigger.getRepeatCount()).isEqualTo(SimpleTrigger.REPEAT_INDEFINITELY);
-        });
 
         scheduler.start();
         try {

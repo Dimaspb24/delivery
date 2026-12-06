@@ -7,10 +7,13 @@ import libs.ddd.ValueObject;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.Result;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 @Embeddable
 @Getter
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Volume extends ValueObject<Volume> {
 
     @Column(name = "volume")
@@ -18,10 +21,6 @@ public final class Volume extends ValueObject<Volume> {
 
     protected Volume() {
         this(1);
-    }
-
-    private Volume(int liters) {
-        this.liters = liters;
     }
 
     public static Result<Volume, Error> create(int liters) {

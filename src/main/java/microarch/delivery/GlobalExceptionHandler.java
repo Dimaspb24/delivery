@@ -19,20 +19,24 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final String INVALID_REQUEST = "request.invalid";
+    private static final String CONCURRENT_MODIFICATION = "request.concurrent.modification";
+    private static final String INTERNAL_ERROR = "server.internal";
+    private static final String INTERNAL_ERROR_MESSAGE = "Внутренняя ошибка сервиса";
 
     @ExceptionHandler(HttpRequestException.class)
     public ResponseEntity<Error> handleUseCaseError(HttpRequestException exception) {
-        return errorResponse(exception.getStatus(), exception.getMessage());
+        return errorResponse(exception.getStatus(), exception.getCode(), exception.getMessage());
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<Error> handleConstraintViolation() {
-        return errorResponse(HttpStatus.BAD_REQUEST, "Некорректные параметры запроса");
+        return errorResponse(HttpStatus.BAD_REQUEST, INVALID_REQUEST, "Некорректные параметры запроса");
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<Error> handleOptimisticLockingFailure() {
-        return errorResponse(HttpStatus.CONFLICT, "Данные были изменены другим запросом");
+        return errorResponse(HttpStatus.CONFLICT, CONCURRENT_MODIFICATION, "Данные были изменены другим запросом");
     }
 
     @Override
@@ -41,17 +45,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (status.is5xxServerError()) {
             LOG.error("Delivery request failed", exception);
         }
-        var message = status.is5xxServerError() ? "Внутренняя ошибка сервиса" : "Некорректный запрос";
-        return super.handleExceptionInternal(exception, new Error(status.value(), message), headers, status, request);
+        var error = status.is5xxServerError()
+                ? new Error(INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE)
+                : new Error(INVALID_REQUEST, "Некорректный запрос");
+        return super.handleExceptionInternal(exception, error, headers, status, request);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Error> handleUnexpected(Exception exception) {
         LOG.error("Delivery request failed", exception);
-        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервиса");
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE);
     }
 
-    private ResponseEntity<Error> errorResponse(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(new Error(status.value(), message));
+    private ResponseEntity<Error> errorResponse(HttpStatus status, String code, String message) {
+        return ResponseEntity.status(status).body(new Error(code, message));
     }
 }

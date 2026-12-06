@@ -1,5 +1,6 @@
 package microarch.delivery.adapters.in.quartz;
 
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.core.application.commands.AssignOrderCommandHandler;
 import microarch.delivery.core.domain.services.OrderDispatchService;
 import org.quartz.DisallowConcurrentExecution;
@@ -8,13 +9,10 @@ import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
 @DisallowConcurrentExecution
+@RequiredArgsConstructor
 public class AssignOrdersJob implements Job {
 
     private final AssignOrderCommandHandler handler;
-
-    public AssignOrdersJob(AssignOrderCommandHandler handler) {
-        this.handler = handler;
-    }
 
     @Override
     public void execute(JobExecutionContext context) throws JobExecutionException {
@@ -24,8 +22,9 @@ public class AssignOrdersJob implements Job {
         }
 
         var error = result.getError();
-        if (error.equals(AssignOrderCommandHandler.Errors.noCreatedOrder())
-                || error.equals(OrderDispatchService.Errors.noEligibleCourier())) {
+        var code = error.getCode();
+        if (code.equals(AssignOrderCommandHandler.Errors.noCreatedOrder().getCode())
+                || code.equals(OrderDispatchService.Errors.noEligibleCourier().getCode())) {
             return;
         }
 

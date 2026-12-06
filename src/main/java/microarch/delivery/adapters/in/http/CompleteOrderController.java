@@ -4,6 +4,7 @@ import static microarch.delivery.adapters.in.http.HttpRequestException.ensureSuc
 import static microarch.delivery.adapters.in.http.HttpRequestException.valueOrThrow;
 
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.adapters.in.http.api.CompleteOrderApi;
 import microarch.delivery.core.application.commands.CompleteOrderCommand;
 import microarch.delivery.core.application.commands.CompleteOrderCommandHandler;
@@ -12,13 +13,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 public class CompleteOrderController implements CompleteOrderApi {
 
     private final CompleteOrderCommandHandler handler;
-
-    public CompleteOrderController(CompleteOrderCommandHandler handler) {
-        this.handler = handler;
-    }
 
     @Override
     public ResponseEntity<Void> completeOrder(UUID courierId, UUID orderId) {

@@ -343,8 +343,7 @@ components:
         - message
       properties:
         code:
-          type: integer
-          format: int32
+          type: string
           description: Код ошибки
         message:
           type: string

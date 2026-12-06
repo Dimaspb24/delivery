@@ -2,6 +2,7 @@ package microarch.delivery.core.application.commands;
 
 import libs.errs.Error;
 import libs.errs.Result;
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.services.OrderDispatchService;
 import microarch.delivery.core.ports.CourierRepository;
@@ -10,17 +11,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class AssignOrderCommandHandlerImpl implements AssignOrderCommandHandler {
 
     private final OrderRepository orders;
     private final CourierRepository couriers;
     private final OrderDispatchService dispatchService;
-
-    public AssignOrderCommandHandlerImpl(OrderRepository orders, CourierRepository couriers, OrderDispatchService dispatchService) {
-        this.orders = orders;
-        this.couriers = couriers;
-        this.dispatchService = dispatchService;
-    }
 
     @Override
     @Transactional

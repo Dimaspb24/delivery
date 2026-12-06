@@ -2,6 +2,7 @@ package microarch.delivery.adapters.in.http;
 
 import static microarch.delivery.adapters.in.http.HttpRequestException.valueOrThrow;
 
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.adapters.in.http.api.CreateCourierApi;
 import microarch.delivery.adapters.in.http.model.CreateCourierResponse;
 import microarch.delivery.adapters.in.http.model.NewCourier;
@@ -12,13 +13,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequiredArgsConstructor
 public class CreateCourierController implements CreateCourierApi {
 
     private final CreateCourierCommandHandler handler;
-
-    public CreateCourierController(CreateCourierCommandHandler handler) {
-        this.handler = handler;
-    }
 
     @Override
     public ResponseEntity<CreateCourierResponse> createCourier(NewCourier request) {

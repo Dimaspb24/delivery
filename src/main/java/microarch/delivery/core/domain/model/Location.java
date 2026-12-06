@@ -7,10 +7,13 @@ import libs.ddd.ValueObject;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.Result;
+import lombok.AccessLevel;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 @Embeddable
 @Getter
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Location extends ValueObject<Location> {
 
     private static final int MIN_COORDINATE = 0;
@@ -22,11 +25,6 @@ public final class Location extends ValueObject<Location> {
 
     protected Location() {
         this(MIN_COORDINATE, MIN_COORDINATE);
-    }
-
-    private Location(int x, int y) {
-        this.x = x;
-        this.y = y;
     }
 
     public static Result<Location, Error> create(int x, int y) {

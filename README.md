@@ -30,13 +30,21 @@ DELETE FROM public.outbox;
 
 Maven-плагин OpenAPI Generator генерирует интерфейсы и DTO из
 [`src/main/openapi/delivery.yaml`](src/main/openapi/delivery.yaml) в фазе `generate-sources`.
-Контракт скопирован из [system-design, коммит `50620b5`](https://gitlab.com/microarch-ru/ddd-in-practice/system-design/-/blob/50620b5e2db5b8cb1fe79483b179f3aa269b672a/services/delivery/contracts/openapi.yml).
+Контракт основан на [system-design, коммит `50620b5`](https://gitlab.com/microarch-ru/ddd-in-practice/system-design/-/blob/50620b5e2db5b8cb1fe79483b179f3aa269b672a/services/delivery/contracts/openapi.yml).
+Поле `Error.code` имеет тип `string` и передаёт код ошибки Delivery.
+Некорректный запрос возвращает HTTP `400`. Если запрос валиден, но сценарий завершается доменной ошибкой,
+сервер возвращает HTTP `409` и соответствующий доменный код.
 В IntelliJ IDEA запустите `compile` в окне Maven. Для проверки API импортируйте этот же YAML в Postman
 и используйте базовый адрес `http://localhost:8082`.
 
 ```
 mvn clean compile
 ```
+
+# Диспетчеризация Quartz
+
+Интервал задачи задаёт `app.jobs.assign-orders.interval`. Переменная окружения
+`ASSIGN_ORDERS_INTERVAL` позволяет изменить его, например на `2s`. По умолчанию используется `1s`.
 
 # Генерация gRPC клиента из Protobuf
 ```

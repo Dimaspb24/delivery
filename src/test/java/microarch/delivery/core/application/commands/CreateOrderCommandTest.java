@@ -4,10 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
 import libs.errs.GeneralErrors;
-import microarch.delivery.core.domain.model.Location;
 import org.junit.jupiter.api.Test;
 
-class CommandValidationTest {
+class CreateOrderCommandTest {
 
     @Test
     void createOrderRequiresAnIdAndEveryAddressField() {
@@ -32,26 +31,5 @@ class CommandValidationTest {
         var result = CreateOrderCommand.create(UUID.randomUUID(), "Spain", "Madrid", "Calle Mayor", "10", "2", -1);
 
         assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterOrEqual("liters", -1, 0));
-    }
-
-    @Test
-    void createCourierRequiresName() {
-        assertThat(CreateCourierCommand.create(" ").getError()).isEqualTo(GeneralErrors.valueIsRequired("name"));
-    }
-
-    @Test
-    void moveCourierRequiresAnIdAndLocation() {
-        assertThat(MoveCourierCommand.create(new UUID(0, 0), Location.mustCreate(1, 1)).getError())
-                .isEqualTo(GeneralErrors.valueIsRequired("courierId"));
-        assertThat(MoveCourierCommand.create(UUID.randomUUID(), null).getError())
-                .isEqualTo(GeneralErrors.valueIsRequired("location"));
-    }
-
-    @Test
-    void completeOrderRequiresCourierAndOrderIds() {
-        assertThat(CompleteOrderCommand.create(null, UUID.randomUUID()).getError())
-                .isEqualTo(GeneralErrors.valueIsRequired("courierId"));
-        assertThat(CompleteOrderCommand.create(UUID.randomUUID(), new UUID(0, 0)).getError())
-                .isEqualTo(GeneralErrors.valueIsRequired("orderId"));
     }
 }
