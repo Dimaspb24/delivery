@@ -1,6 +1,7 @@
 package microarch.delivery.core.application.commands;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -15,13 +16,25 @@ import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.CourierRepository;
 import microarch.delivery.core.ports.OrderRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class CompleteOrderCommandHandlerTest {
 
     private final CourierRepository couriers = mock(CourierRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandlerImpl(couriers, orders);
+    private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
+    private final SimpleTransactionStatus transaction = new SimpleTransactionStatus();
+    private final CompleteOrderCommandHandler handler =
+            new CompleteOrderCommandHandlerImpl(couriers, orders, new TransactionTemplate(transactionManager));
+
+    @BeforeEach
+    void prepareTransaction() {
+        when(transactionManager.getTransaction(any())).thenReturn(transaction);
+    }
 
     @Test
     void completesAssignmentAndOrderWhenCourierIsWithinOneStep() {
@@ -65,7 +78,7 @@ class CompleteOrderCommandHandlerTest {
     }
 
     @Test
-    void rejectsUnassignedOrderBeforeChangingTheAssignment() {
+    void marksTransactionForRollbackWhenOrderCompletionFails() {
         var location = Location.mustCreate(1, 1);
         var courier = Courier.create("Alex", location).getValueOrThrow();
         var order = Order.create(UUID.randomUUID(), location, Volume.mustCreate(5)).getValueOrThrow();
@@ -77,9 +90,7 @@ class CompleteOrderCommandHandlerTest {
         var result = handler.handle(command);
 
         assertThat(result.getError()).isEqualTo(Order.Errors.notAssigned());
-        assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
-        assertThat(courier.getAssignments()).singleElement()
-                .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.ASSIGNED));
+        assertThat(transaction.isRollbackOnly()).isTrue();
         verify(couriers).findByIdForUpdate(courier.getId());
         verify(orders).findById(order.getId());
         verifyNoMoreInteractions(couriers, orders);
