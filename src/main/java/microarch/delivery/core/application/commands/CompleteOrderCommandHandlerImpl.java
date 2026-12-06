@@ -33,20 +33,12 @@ public class CompleteOrderCommandHandlerImpl implements CompleteOrderCommandHand
         }
 
         var order = foundOrder.get();
-        var allowed = order.checkCompletionAllowed();
-        if (allowed.isFailure()) {
-            return allowed;
-        }
-
         var courier = foundCourier.get();
-        var completed = courier.completeAssignment(order.getId());
-        if (completed.isFailure()) {
-            return completed;
+        var completed = order.completeAfterAssignment(() -> courier.completeAssignment(order.getId()));
+        if (completed.isSuccess()) {
+            couriers.update(courier);
+            orders.update(order);
         }
-
-        order.complete().getOrElseThrow();
-        couriers.update(courier);
-        orders.update(order);
-        return UnitResult.success();
+        return completed;
     }
 }

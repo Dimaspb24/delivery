@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.util.UUID;
+import java.util.function.Supplier;
 import libs.ddd.Aggregate;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
@@ -70,19 +71,20 @@ public class Order extends Aggregate<UUID> {
         return UnitResult.success();
     }
 
-    public UnitResult<Error> checkCompletionAllowed() {
+    public UnitResult<Error> complete() {
+        return completeAfterAssignment(UnitResult::success);
+    }
+
+    public UnitResult<Error> completeAfterAssignment(Supplier<UnitResult<Error>> completeAssignment) {
         if (status != Status.ASSIGNED) {
             return UnitResult.failure(Errors.notAssigned());
         }
-        return UnitResult.success();
-    }
 
-    public UnitResult<Error> complete() {
-        var allowed = checkCompletionAllowed();
-        if (allowed.isSuccess()) {
+        var completed = completeAssignment.get();
+        if (completed.isSuccess()) {
             status = Status.COMPLETED;
         }
-        return allowed;
+        return completed;
     }
 
     public enum Status {

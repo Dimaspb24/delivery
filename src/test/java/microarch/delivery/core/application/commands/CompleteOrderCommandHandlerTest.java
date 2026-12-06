@@ -24,6 +24,26 @@ class CompleteOrderCommandHandlerTest {
     private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandlerImpl(couriers, orders);
 
     @Test
+    void completesAssignmentAndOrderWhenCourierIsWithinOneStep() {
+        var courier = Courier.create("Alex", Location.mustCreate(1, 1)).getValueOrThrow();
+        var order = Order.create(UUID.randomUUID(), Location.mustCreate(2, 1), Volume.mustCreate(5)).getValueOrThrow();
+        courier.assignOrder(order.getId(), order.getVolume(), order.getLocation()).getOrElseThrow();
+        order.assign().getOrElseThrow();
+        when(couriers.findByIdForUpdate(courier.getId())).thenReturn(Optional.of(courier));
+        when(orders.findById(order.getId())).thenReturn(Optional.of(order));
+        var command = CompleteOrderCommand.create(courier.getId(), order.getId()).getValueOrThrow();
+
+        var result = handler.handle(command);
+
+        assertThat(result.isSuccess()).isTrue();
+        assertThat(order.getStatus()).isEqualTo(Order.Status.COMPLETED);
+        assertThat(courier.getAssignments()).singleElement()
+                .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED));
+        verify(couriers).update(courier);
+        verify(orders).update(order);
+    }
+
+    @Test
     void leavesOrderAndAssignmentUnchangedWhenCourierIsTooFar() {
         var courier = Courier.create("Alex", Location.mustCreate(1, 1)).getValueOrThrow();
         var order = Order.create(UUID.randomUUID(), Location.mustCreate(2, 2), Volume.mustCreate(5)).getValueOrThrow();
