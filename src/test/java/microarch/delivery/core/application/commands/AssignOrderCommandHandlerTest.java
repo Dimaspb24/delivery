@@ -29,7 +29,7 @@ class AssignOrderCommandHandlerTest {
     void returnsErrorWithoutLoadingCouriersWhenThereIsNoCreatedOrder() {
         var result = handler.handle();
 
-        assertThat(result.getError()).isEqualTo(AssignOrderCommandHandlerImpl.Errors.noCreatedOrder());
+        assertThat(result.getError()).isEqualTo(AssignOrderCommandHandler.Errors.noCreatedOrder());
         verifyNoInteractions(couriers);
     }
 

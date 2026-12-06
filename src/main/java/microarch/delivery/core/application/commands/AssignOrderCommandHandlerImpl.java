@@ -38,14 +38,4 @@ public class AssignOrderCommandHandlerImpl implements AssignOrderCommandHandler 
         }
         return result;
     }
-
-    public static final class Errors {
-
-        private Errors() {
-        }
-
-        public static Error noCreatedOrder() {
-            return Error.of("dispatch.no.created.order", "No created order is available for dispatch.");
-        }
-    }
 }

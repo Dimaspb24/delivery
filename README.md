@@ -27,6 +27,13 @@ DELETE FROM public.outbox;
 ```
 
 # Генерация HTTP сервера
+
+Maven-плагин OpenAPI Generator генерирует интерфейсы и DTO из
+[`src/main/openapi/delivery.yaml`](src/main/openapi/delivery.yaml) в фазе `generate-sources`.
+Контракт скопирован из [system-design, коммит `50620b5`](https://gitlab.com/microarch-ru/ddd-in-practice/system-design/-/blob/50620b5e2db5b8cb1fe79483b179f3aa269b672a/services/delivery/contracts/openapi.yml).
+В IntelliJ IDEA запустите `compile` в окне Maven. Для проверки API импортируйте этот же YAML в Postman
+и используйте базовый адрес `http://localhost:8082`.
+
 ```
 mvn clean compile
 ```

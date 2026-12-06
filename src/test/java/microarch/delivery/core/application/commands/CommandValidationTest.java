@@ -28,10 +28,10 @@ class CommandValidationTest {
     }
 
     @Test
-    void createOrderRequiresPositiveVolume() {
-        var result = CreateOrderCommand.create(UUID.randomUUID(), "Spain", "Madrid", "Calle Mayor", "10", "2", 0);
+    void createOrderRejectsNegativeVolume() {
+        var result = CreateOrderCommand.create(UUID.randomUUID(), "Spain", "Madrid", "Calle Mayor", "10", "2", -1);
 
-        assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterThan("liters", 0, 0));
+        assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterOrEqual("liters", -1, 0));
     }
 
     @Test

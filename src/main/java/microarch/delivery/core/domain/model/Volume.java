@@ -25,8 +25,8 @@ public final class Volume extends ValueObject<Volume> {
     }
 
     public static Result<Volume, Error> create(int liters) {
-        if (liters <= 0) {
-            return Result.failure(GeneralErrors.valueMustBeGreaterThan("liters", liters, 0));
+        if (liters < 0) {
+            return Result.failure(GeneralErrors.valueMustBeGreaterOrEqual("liters", liters, 0));
         }
 
         return Result.success(new Volume(liters));

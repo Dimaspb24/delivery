@@ -13,6 +13,10 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+  quartz:
+    properties:
+      org.quartz.jobStore.misfireThreshold: 1000
+
   kafka:
     bootstrap-servers: ${KAFKA_HOST:localhost:9092}
     consumer:
