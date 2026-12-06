@@ -40,8 +40,7 @@ class OrderTest {
     }
 
     private static Stream<Arguments> missingRequiredFields() {
-        return Stream.of(
-                Arguments.of("id", null, DESTINATION, VOLUME),
+        return Stream.of(Arguments.of("id", null, DESTINATION, VOLUME),
                 Arguments.of("id", new UUID(0, 0), DESTINATION, VOLUME),
                 Arguments.of("location", BASKET_ID, null, VOLUME),
                 Arguments.of("volume", BASKET_ID, DESTINATION, null));

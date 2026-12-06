@@ -113,7 +113,7 @@ class CourierTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"4, 5", "3, 5", "5, 5", "4, 4", "4, 6"})
+    @CsvSource({ "4, 5", "3, 5", "5, 5", "4, 4", "4, 6" })
     void completesAnAssignmentInTheSameOrAnAdjacentCellAndFreesCapacity(int x, int y) {
         var courier = createCourier();
         var fullCapacity = Volume.mustCreate(20);
@@ -160,7 +160,7 @@ class CourierTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"4, 5", "5, 5", "3, 5", "4, 4", "4, 6"})
+    @CsvSource({ "4, 5", "5, 5", "3, 5", "4, 4", "4, 6" })
     void movesAtMostOneStep(int x, int y) {
         var courier = createCourier();
         var destination = Location.mustCreate(x, y);
@@ -172,7 +172,7 @@ class CourierTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"6, 5", "4, 7", "5, 6"})
+    @CsvSource({ "6, 5", "4, 7", "5, 6" })
     void rejectsMovesOfTwoSteps(int x, int y) {
         var courier = createCourier();
 

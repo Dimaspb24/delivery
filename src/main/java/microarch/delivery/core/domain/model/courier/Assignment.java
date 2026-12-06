@@ -81,7 +81,6 @@ public class Assignment extends BaseEntity<UUID> {
     }
 
     public enum AssignmentStatus {
-        ASSIGNED,
-        COMPLETED
+        ASSIGNED, COMPLETED
     }
 }

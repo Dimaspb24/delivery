@@ -27,7 +27,7 @@ class GetOrdersControllerTest {
         var response = controller.getOrders();
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).containsExactly(
-                new Order(orderId, new microarch.delivery.adapters.in.http.model.Location(3, 5)));
+        assertThat(response.getBody())
+                .containsExactly(new Order(orderId, new microarch.delivery.adapters.in.http.model.Location(3, 5)));
     }
 }

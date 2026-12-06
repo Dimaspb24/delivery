@@ -82,8 +82,7 @@ public class Courier extends Aggregate<UUID> {
 
         long occupiedLiters = assignments.stream()
                 .filter(assignment -> assignment.getStatus() == AssignmentStatus.ASSIGNED)
-                .mapToLong(assignment -> assignment.getVolume().getLiters())
-                .sum();
+                .mapToLong(assignment -> assignment.getVolume().getLiters()).sum();
         return occupiedLiters + volume.getLiters() <= maxVolume.getLiters();
     }
 
@@ -130,9 +129,7 @@ public class Courier extends Aggregate<UUID> {
     }
 
     private Assignment findAssignment(UUID orderId) {
-        return assignments.stream()
-                .filter(assignment -> orderId.equals(assignment.getOrderId()))
-                .findFirst()
+        return assignments.stream().filter(assignment -> orderId.equals(assignment.getOrderId())).findFirst()
                 .orElse(null);
     }
 

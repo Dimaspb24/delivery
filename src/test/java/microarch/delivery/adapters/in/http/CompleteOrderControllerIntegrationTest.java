@@ -34,7 +34,7 @@ class CompleteOrderControllerIntegrationTest extends DeliveryHttpIntegrationTest
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNull();
-        assertThat(orders.findById(order.getId())).hasValueSatisfying(saved ->
-                assertThat(saved.getStatus()).isEqualTo(Order.Status.COMPLETED));
+        assertThat(orders.findById(order.getId()))
+                .hasValueSatisfying(saved -> assertThat(saved.getStatus()).isEqualTo(Order.Status.COMPLETED));
     }
 }

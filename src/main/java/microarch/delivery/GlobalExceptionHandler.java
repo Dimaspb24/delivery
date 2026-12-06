@@ -45,8 +45,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         if (status.is5xxServerError()) {
             LOG.error("Delivery request failed", exception);
         }
-        var error = status.is5xxServerError()
-                ? new Error(INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE)
+        var error = status.is5xxServerError() ? new Error(INTERNAL_ERROR, INTERNAL_ERROR_MESSAGE)
                 : new Error(INVALID_REQUEST, "Некорректный запрос");
         return super.handleExceptionInternal(exception, error, headers, status, request);
     }

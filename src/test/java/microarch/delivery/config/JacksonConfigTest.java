@@ -23,7 +23,7 @@ class JacksonConfigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"0.9", "\"1\"", "true"})
+    @ValueSource(strings = { "0.9", "\"1\"", "true" })
     void rejectsCoordinatesThatAreNotIntegers(String coordinate) {
         var payload = "{\"x\":" + coordinate + ",\"y\":1}";
 

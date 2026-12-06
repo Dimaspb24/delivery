@@ -43,8 +43,7 @@ class CreateCourierControllerTest {
         var error = GeneralErrors.valueIsRequired("name");
 
         assertThatExceptionOfType(HttpRequestException.class)
-                .isThrownBy(() -> controller.createCourier(new NewCourier(" ")))
-                .withMessage(error.getMessage())
+                .isThrownBy(() -> controller.createCourier(new NewCourier(" "))).withMessage(error.getMessage())
                 .satisfies(failure -> {
                     assertThat(failure.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(failure.getCode()).isEqualTo(error.getCode());

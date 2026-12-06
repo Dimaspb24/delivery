@@ -35,7 +35,7 @@ class LocationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {-1, Integer.MIN_VALUE})
+    @ValueSource(ints = { -1, Integer.MIN_VALUE })
     void rejectsNegativeX(int x) {
         var result = Location.create(x, 5);
 
@@ -44,7 +44,7 @@ class LocationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {-1, Integer.MIN_VALUE})
+    @ValueSource(ints = { -1, Integer.MIN_VALUE })
     void rejectsNegativeY(int y) {
         var result = Location.create(5, y);
 
@@ -69,8 +69,7 @@ class LocationTest {
     void bothCoordinatesDetermineEquality() {
         var location = Location.mustCreate(4, 9);
 
-        assertThat(location).isNotEqualTo(Location.mustCreate(2, 9))
-                .isNotEqualTo(Location.mustCreate(4, 6))
+        assertThat(location).isNotEqualTo(Location.mustCreate(2, 9)).isNotEqualTo(Location.mustCreate(4, 6))
                 .isNotEqualTo(Location.mustCreate(9, 4));
     }
 
@@ -85,8 +84,7 @@ class LocationTest {
     private static Stream<Arguments> routes() {
         var courier = Location.mustCreate(4, 9);
 
-        return Stream.of(
-                Arguments.of("Route from the assignment", courier, Location.mustCreate(2, 6), 5),
+        return Stream.of(Arguments.of("Route from the assignment", courier, Location.mustCreate(2, 6), 5),
                 Arguments.of("Opposite directions on the axes", Location.mustCreate(2, 9), Location.mustCreate(4, 6),
                         5),
                 Arguments.of("Same cell", courier, Location.mustCreate(4, 9), 0),

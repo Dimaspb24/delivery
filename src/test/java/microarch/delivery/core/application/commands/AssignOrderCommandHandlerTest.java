@@ -22,8 +22,8 @@ class AssignOrderCommandHandlerTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final CourierRepository couriers = mock(CourierRepository.class);
-    private final AssignOrderCommandHandler handler =
-            new AssignOrderCommandHandlerImpl(orders, couriers, new OrderDispatchServiceImpl());
+    private final AssignOrderCommandHandler handler = new AssignOrderCommandHandlerImpl(orders, couriers,
+            new OrderDispatchServiceImpl());
 
     @Test
     void returnsErrorWithoutLoadingCouriersWhenThereIsNoCreatedOrder() {

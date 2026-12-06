@@ -27,9 +27,8 @@ class CreateCourierControllerIntegrationTest extends DeliveryHttpIntegrationTest
         var response = client.createCourierWithHttpInfo(new NewCourier().name("Anna")).block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getBody()).isNotNull().satisfies(body ->
-                assertThat(couriers.findById(body.getCourierId())).hasValueSatisfying(courier ->
-                        assertThat(courier.getName()).isEqualTo("Anna")));
+        assertThat(response.getBody()).isNotNull().satisfies(body -> assertThat(couriers.findById(body.getCourierId()))
+                .hasValueSatisfying(courier -> assertThat(courier.getName()).isEqualTo("Anna")));
     }
 
     @Test
@@ -37,8 +36,7 @@ class CreateCourierControllerIntegrationTest extends DeliveryHttpIntegrationTest
         var expected = GeneralErrors.valueIsRequired("name");
 
         assertThatExceptionOfType(WebClientResponseException.class)
-                .isThrownBy(() -> client.createCourier(new NewCourier().name(" ")).block(REQUEST_TIMEOUT))
-                .satisfies(failure -> {
+                .isThrownBy(() -> client.createCourier(new NewCourier().name(" ")).block(REQUEST_TIMEOUT)).satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
                         assertThat(error.getCode()).isEqualTo(expected.getCode());

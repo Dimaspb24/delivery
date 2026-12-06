@@ -52,8 +52,7 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
                 .getValueOrThrow();
         createOrder.handle(orderCommand).getValueOrThrow();
         var courierId = createCourier.handle(CreateCourierCommand.create("Alex").getValueOrThrow()).getValueOrThrow();
-        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex",
-                Location.mustCreate(1, 1)));
+        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", Location.mustCreate(1, 1)));
 
         var openOrders = getOrders.handle();
         assertThat(openOrders).singleElement().satisfies(order -> assertThat(order.id()).isEqualTo(orderId));

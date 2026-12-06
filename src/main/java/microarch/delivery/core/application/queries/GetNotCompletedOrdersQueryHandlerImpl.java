@@ -23,8 +23,7 @@ public class GetNotCompletedOrdersQueryHandlerImpl implements GetNotCompletedOrd
                 SELECT new microarch.delivery.core.application.queries.dto.OrderDto(o.id, o.location)
                 FROM Order o
                 WHERE o.status IN :statuses
-                """, OrderDto.class)
-                .setParameter("statuses", List.of(Order.Status.CREATED, Order.Status.ASSIGNED))
+                """, OrderDto.class).setParameter("statuses", List.of(Order.Status.CREATED, Order.Status.ASSIGNED))
                 .getResultList();
     }
 }

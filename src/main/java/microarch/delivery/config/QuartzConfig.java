@@ -16,10 +16,7 @@ public class QuartzConfig {
 
     @Bean
     public JobDetail assignOrdersJobDetail() {
-        return JobBuilder.newJob(AssignOrdersJob.class)
-                .withIdentity("assignOrdersJob")
-                .storeDurably()
-                .build();
+        return JobBuilder.newJob(AssignOrdersJob.class).withIdentity("assignOrdersJob").storeDurably().build();
     }
 
     @Bean
@@ -30,13 +27,9 @@ public class QuartzConfig {
             throw new IllegalArgumentException("app.jobs.assign-orders.interval must be at least 1ms");
         }
 
-        return TriggerBuilder.newTrigger()
-                .forJob(assignOrdersJobDetail)
-                .withIdentity("assignOrdersTrigger")
-                .withSchedule(SimpleScheduleBuilder.simpleSchedule()
-                        .withIntervalInMilliseconds(intervalMillis)
-                        .repeatForever()
-                        .withMisfireHandlingInstructionNextWithRemainingCount())
+        return TriggerBuilder.newTrigger().forJob(assignOrdersJobDetail).withIdentity("assignOrdersTrigger")
+                .withSchedule(SimpleScheduleBuilder.simpleSchedule().withIntervalInMilliseconds(intervalMillis)
+                        .repeatForever().withMisfireHandlingInstructionNextWithRemainingCount())
                 .build();
     }
 }

@@ -27,8 +27,7 @@ class GetNotCompletedOrdersQueryHandlerIntegrationTest extends PostgresIntegrati
         orders.add(assigned);
         orders.add(newCompletedOrder());
 
-        assertThat(handler.handle()).containsExactlyInAnyOrder(
-                new OrderDto(created.getId(), created.getLocation()),
+        assertThat(handler.handle()).containsExactlyInAnyOrder(new OrderDto(created.getId(), created.getLocation()),
                 new OrderDto(assigned.getId(), assigned.getLocation()));
     }
 

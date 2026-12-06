@@ -56,8 +56,7 @@ class OrderRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         repository.add(firstCreated);
         repository.add(secondCreated);
 
-        assertThat(repository.findAnyCreated().orElseThrow().getId())
-                .isIn(firstCreated.getId(), secondCreated.getId());
+        assertThat(repository.findAnyCreated().orElseThrow().getId()).isIn(firstCreated.getId(), secondCreated.getId());
         assertThat(repository.findAllAssigned()).extracting(Order::getId)
                 .containsExactlyInAnyOrder(firstAssigned.getId(), secondAssigned.getId());
     }
