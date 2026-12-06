@@ -1,0 +1,87 @@
+package microarch.delivery.core.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.UUID;
+import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
+import microarch.delivery.core.application.commands.AssignOrderCommand;
+import microarch.delivery.core.application.commands.CompleteOrderCommand;
+import microarch.delivery.core.application.commands.CompleteOrderCommandHandler;
+import microarch.delivery.core.application.commands.CreateCourierCommand;
+import microarch.delivery.core.application.commands.CreateCourierCommandHandler;
+import microarch.delivery.core.application.commands.CreateOrderCommand;
+import microarch.delivery.core.application.commands.CreateOrderCommandHandler;
+import microarch.delivery.core.application.commands.MoveCourierCommand;
+import microarch.delivery.core.application.commands.MoveCourierCommandHandler;
+import microarch.delivery.core.application.queries.GetAllCouriersQuery;
+import microarch.delivery.core.application.queries.GetAllCouriersQueryHandler;
+import microarch.delivery.core.application.queries.GetNotCompletedOrdersQuery;
+import microarch.delivery.core.application.queries.GetNotCompletedOrdersQueryHandler;
+import microarch.delivery.core.application.queries.dto.CourierDto;
+import microarch.delivery.core.domain.model.Location;
+import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
+import microarch.delivery.core.domain.model.order.Order;
+import microarch.delivery.core.ports.CourierRepository;
+import microarch.delivery.core.ports.OrderRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
+
+    @Autowired
+    private CreateOrderCommandHandler createOrder;
+    @Autowired
+    private CreateCourierCommandHandler createCourier;
+    @Autowired
+    private MoveCourierCommandHandler moveCourier;
+    @Autowired
+    private DispatchOrderHandler assignOrder;
+    @Autowired
+    private CompleteOrderCommandHandler completeOrder;
+    @Autowired
+    private GetAllCouriersQueryHandler getCouriers;
+    @Autowired
+    private GetNotCompletedOrdersQueryHandler getOrders;
+    @Autowired
+    private CourierRepository couriers;
+    @Autowired
+    private OrderRepository orders;
+
+    @Test
+    void deliversOrderAndRemovesItFromOpenOrders() {
+        var orderId = UUID.randomUUID();
+        createOrder.handle(new CreateOrderCommand(orderId, "Spain", "Madrid", "Calle Mayor", "10", "2", 5))
+                .getValueOrThrow();
+        var courierId = createCourier.handle(new CreateCourierCommand("Alex")).getValueOrThrow();
+        var courierQuery = new GetAllCouriersQuery();
+        assertThat(getCouriers.handle(courierQuery)).containsExactly(new CourierDto(courierId, "Alex",
+                Location.mustCreate(1, 1)));
+
+        var orderQuery = new GetNotCompletedOrdersQuery();
+        var openOrders = getOrders.handle(orderQuery);
+        assertThat(openOrders).singleElement().satisfies(order -> assertThat(order.id()).isEqualTo(orderId));
+        var destination = openOrders.getFirst().location();
+
+        assertThat(assignOrder.handle(new AssignOrderCommand()).getValueOrThrow().getId()).isEqualTo(courierId);
+        assertThat(getOrders.handle(orderQuery)).isEqualTo(openOrders);
+
+        for (int x = 2; x <= destination.getX(); x++) {
+            moveCourier.handle(new MoveCourierCommand(courierId, Location.mustCreate(x, 1))).getOrElseThrow();
+        }
+        for (int y = 2; y <= destination.getY(); y++) {
+            moveCourier.handle(new MoveCourierCommand(courierId, Location.mustCreate(destination.getX(), y)))
+                    .getOrElseThrow();
+        }
+        int adjacentX = destination.getX() == 1 ? 2 : destination.getX() - 1;
+        var adjacent = Location.mustCreate(adjacentX, destination.getY());
+        moveCourier.handle(new MoveCourierCommand(courierId, adjacent)).getOrElseThrow();
+        assertThat(getCouriers.handle(courierQuery)).containsExactly(new CourierDto(courierId, "Alex", adjacent));
+
+        completeOrder.handle(new CompleteOrderCommand(courierId, orderId)).getOrElseThrow();
+
+        assertThat(getOrders.handle(orderQuery)).isEmpty();
+        assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(Order.Status.COMPLETED);
+        assertThat(couriers.findById(courierId).orElseThrow().getAssignments()).singleElement()
+                .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED));
+    }
+}

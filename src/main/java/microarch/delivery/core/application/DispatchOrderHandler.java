@@ -2,6 +2,7 @@ package microarch.delivery.core.application;
 
 import libs.errs.Error;
 import libs.errs.Result;
+import microarch.delivery.core.application.commands.AssignOrderCommand;
 import microarch.delivery.core.domain.model.courier.Courier;
 import microarch.delivery.core.domain.services.OrderDispatchService;
 import microarch.delivery.core.ports.CourierRepository;
@@ -24,6 +25,11 @@ public class DispatchOrderHandler {
 
     @Transactional
     public Result<Courier, Error> handle() {
+        return handle(new AssignOrderCommand());
+    }
+
+    @Transactional
+    public Result<Courier, Error> handle(AssignOrderCommand command) {
         var orderResult = orders.findAnyCreated();
         if (orderResult.isEmpty()) {
             return Result.failure(Errors.noCreatedOrder());
