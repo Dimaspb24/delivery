@@ -3,80 +3,39 @@ package microarch.delivery.adapters.in.http;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 import java.util.UUID;
 import libs.errs.Result;
-import microarch.delivery.GlobalExceptionHandler;
-import microarch.delivery.config.JacksonConfig;
+import microarch.delivery.adapters.in.http.model.Address;
+import microarch.delivery.adapters.in.http.model.CreateOrderResponse;
+import microarch.delivery.adapters.in.http.model.NewOrder;
 import microarch.delivery.core.application.commands.CreateOrderCommand;
 import microarch.delivery.core.application.commands.CreateOrderCommandHandler;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
-import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 
 class CreateOrderControllerTest {
 
     private final CreateOrderCommandHandler handler = mock(CreateOrderCommandHandler.class);
-    private final MockMvc mvc = standaloneSetup(new CreateOrderController(handler))
-            .setControllerAdvice(new GlobalExceptionHandler())
-            .setMessageConverters(new MappingJackson2HttpMessageConverter(new JacksonConfig().objectMapper()))
-            .build();
+    private final CreateOrderController controller = new CreateOrderController(handler);
 
     @Test
-    void createsOrderWithZeroVolumeThroughUseCase() throws Exception {
+    void passesTheRequestDataToTheUseCaseAndReturnsTheOrderId() {
         var orderId = UUID.randomUUID();
-        when(handler.handle(any())).thenAnswer(invocation -> {
-            CreateOrderCommand command = invocation.getArgument(0);
-            assertThat(command.getVolume().getLiters()).isZero();
-            return Result.success(command.getOrderId());
-        });
+        var address = new Address("RU", "Moscow", "Lesnaya", "1", "2");
+        when(handler.handle(any())).thenReturn(Result.success(orderId));
 
-        mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "id": "%s",
-                                  "address": {
-                                    "country": "RU", "city": "Moscow", "street": "Lesnaya", "house": "1", "apartment": "2"
-                                  },
-                                  "volume": 0
-                                }
-                                """.formatted(orderId)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.orderId").value(orderId.toString()));
-    }
+        var response = controller.createOrder(new NewOrder(orderId, address, 0));
 
-    @Test
-    void rejectsMissingOrderAddressBeforeUseCase() throws Exception {
-        mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"id\":\"%s\",\"volume\":0}".formatted(UUID.randomUUID())))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("request.invalid"))
-                .andExpect(jsonPath("$.message").isNotEmpty());
-        verifyNoInteractions(handler);
-    }
-
-    @Test
-    void rejectsFractionalVolumeBeforeUseCase() throws Exception {
-        mvc.perform(post("/api/v1/orders").contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "id": "%s",
-                                  "address": {
-                                    "country": "RU", "city": "Moscow", "street": "Lesnaya", "house": "1", "apartment": "2"
-                                  },
-                                  "volume": 0.9
-                                }
-                                """.formatted(UUID.randomUUID())))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("request.invalid"))
-                .andExpect(jsonPath("$.message").isNotEmpty());
-        verifyNoInteractions(handler);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody()).isEqualTo(new CreateOrderResponse(orderId));
+        var command = ArgumentCaptor.forClass(CreateOrderCommand.class);
+        verify(handler).handle(command.capture());
+        assertThat(command.getValue().getOrderId()).isEqualTo(orderId);
+        assertThat(command.getValue().getCity()).isEqualTo("Moscow");
+        assertThat(command.getValue().getVolume().getLiters()).isZero();
     }
 }

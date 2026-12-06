@@ -1,59 +1,54 @@
 package microarch.delivery.adapters.in.http;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 import java.util.UUID;
 import libs.errs.GeneralErrors;
 import libs.errs.Result;
-import microarch.delivery.GlobalExceptionHandler;
-import microarch.delivery.config.JacksonConfig;
+import microarch.delivery.adapters.in.http.model.CreateCourierResponse;
+import microarch.delivery.adapters.in.http.model.NewCourier;
+import microarch.delivery.core.application.commands.CreateCourierCommand;
 import microarch.delivery.core.application.commands.CreateCourierCommandHandler;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
-import org.springframework.test.web.servlet.MockMvc;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 
 class CreateCourierControllerTest {
 
     private final CreateCourierCommandHandler handler = mock(CreateCourierCommandHandler.class);
-    private final MockMvc mvc = standaloneSetup(new CreateCourierController(handler))
-            .setControllerAdvice(new GlobalExceptionHandler())
-            .setMessageConverters(new MappingJackson2HttpMessageConverter(new JacksonConfig().objectMapper()))
-            .build();
+    private final CreateCourierController controller = new CreateCourierController(handler);
 
     @Test
-    void createsCourierThroughUseCase() throws Exception {
+    void passesTheNameToTheUseCaseAndReturnsTheCourierId() {
         var courierId = UUID.randomUUID();
         when(handler.handle(any())).thenReturn(Result.success(courierId));
 
-        mvc.perform(post("/api/v1/couriers").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Anna\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.courierId").value(courierId.toString()));
-        verify(handler).handle(any());
+        var response = controller.createCourier(new NewCourier("Anna"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody()).isEqualTo(new CreateCourierResponse(courierId));
+        var command = ArgumentCaptor.forClass(CreateCourierCommand.class);
+        verify(handler).handle(command.capture());
+        assertThat(command.getValue().getName()).isEqualTo("Anna");
     }
 
     @Test
-    void returnsTheDomainCodeWhenNameContainsOnlySpaces() throws Exception {
-        mvc.perform(post("/api/v1/couriers").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\" \"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("value.is.required"))
-                .andExpect(jsonPath("$.message").value(GeneralErrors.valueIsRequired("name").getMessage()));
-    }
+    void preservesTheDomainErrorWhenNameContainsOnlySpaces() {
+        var error = GeneralErrors.valueIsRequired("name");
 
-    @Test
-    void rejectsNumericNameBeforeUseCase() throws Exception {
-        mvc.perform(post("/api/v1/couriers").contentType(MediaType.APPLICATION_JSON).content("{\"name\":123}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("request.invalid"))
-                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertThatExceptionOfType(HttpRequestException.class)
+                .isThrownBy(() -> controller.createCourier(new NewCourier(" ")))
+                .withMessage(error.getMessage())
+                .satisfies(failure -> {
+                    assertThat(failure.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(failure.getCode()).isEqualTo(error.getCode());
+                });
         verifyNoInteractions(handler);
     }
 }

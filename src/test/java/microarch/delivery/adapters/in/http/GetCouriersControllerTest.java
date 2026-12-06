@@ -1,39 +1,33 @@
 package microarch.delivery.adapters.in.http;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 import java.util.List;
 import java.util.UUID;
-import microarch.delivery.GlobalExceptionHandler;
 import microarch.delivery.adapters.in.http.mappers.DeliveryMapperImpl;
+import microarch.delivery.adapters.in.http.model.Courier;
 import microarch.delivery.core.application.queries.GetAllCouriersQueryHandler;
 import microarch.delivery.core.application.queries.dto.CourierDto;
 import microarch.delivery.core.domain.model.Location;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.http.HttpStatus;
 
 class GetCouriersControllerTest {
 
     private final GetAllCouriersQueryHandler handler = mock(GetAllCouriersQueryHandler.class);
-    private final MockMvc mvc = standaloneSetup(new GetCouriersController(handler, new DeliveryMapperImpl()))
-            .setControllerAdvice(new GlobalExceptionHandler())
-            .build();
+    private final GetCouriersController controller = new GetCouriersController(handler, new DeliveryMapperImpl());
 
     @Test
-    void returnsCourierDtosFromUseCase() throws Exception {
+    void mapsTheQueryResultToTheHttpResponse() {
         var courierId = UUID.randomUUID();
         when(handler.handle()).thenReturn(List.of(new CourierDto(courierId, "Anna", Location.mustCreate(0, 1))));
 
-        mvc.perform(get("/api/v1/couriers"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(courierId.toString()))
-                .andExpect(jsonPath("$[0].name").value("Anna"))
-                .andExpect(jsonPath("$[0].location.x").value(0))
-                .andExpect(jsonPath("$[0].location.y").value(1));
+        var response = controller.getCouriers();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).containsExactly(
+                new Courier(courierId, "Anna", new microarch.delivery.adapters.in.http.model.Location(0, 1)));
     }
 }
