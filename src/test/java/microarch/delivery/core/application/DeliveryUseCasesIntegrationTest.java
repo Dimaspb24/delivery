@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.UUID;
 import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
-import microarch.delivery.core.application.commands.AssignOrderCommand;
+import microarch.delivery.core.application.commands.AssignOrderCommandHandler;
 import microarch.delivery.core.application.commands.CompleteOrderCommand;
 import microarch.delivery.core.application.commands.CompleteOrderCommandHandler;
 import microarch.delivery.core.application.commands.CreateCourierCommand;
@@ -35,7 +35,7 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
     @Autowired
     private MoveCourierCommandHandler moveCourier;
     @Autowired
-    private DispatchOrderHandler assignOrder;
+    private AssignOrderCommandHandler assignOrder;
     @Autowired
     private CompleteOrderCommandHandler completeOrder;
     @Autowired
@@ -50,9 +50,10 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
     @Test
     void deliversOrderAndRemovesItFromOpenOrders() {
         var orderId = UUID.randomUUID();
-        createOrder.handle(new CreateOrderCommand(orderId, "Spain", "Madrid", "Calle Mayor", "10", "2", 5))
+        var orderCommand = CreateOrderCommand.create(orderId, "Spain", "Madrid", "Calle Mayor", "10", "2", 5)
                 .getValueOrThrow();
-        var courierId = createCourier.handle(new CreateCourierCommand("Alex")).getValueOrThrow();
+        createOrder.handle(orderCommand).getValueOrThrow();
+        var courierId = createCourier.handle(CreateCourierCommand.create("Alex").getValueOrThrow()).getValueOrThrow();
         var courierQuery = new GetAllCouriersQuery();
         assertThat(getCouriers.handle(courierQuery)).containsExactly(new CourierDto(courierId, "Alex",
                 Location.mustCreate(1, 1)));
@@ -62,26 +63,29 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(openOrders).singleElement().satisfies(order -> assertThat(order.id()).isEqualTo(orderId));
         var destination = openOrders.getFirst().location();
 
-        assertThat(assignOrder.handle(new AssignOrderCommand()).getValueOrThrow().getId()).isEqualTo(courierId);
+        assertThat(assignOrder.handle().getValueOrThrow().getId()).isEqualTo(courierId);
         assertThat(getOrders.handle(orderQuery)).isEqualTo(openOrders);
 
         for (int x = 2; x <= destination.getX(); x++) {
-            moveCourier.handle(new MoveCourierCommand(courierId, Location.mustCreate(x, 1))).getOrElseThrow();
+            moveTo(courierId, Location.mustCreate(x, 1));
         }
         for (int y = 2; y <= destination.getY(); y++) {
-            moveCourier.handle(new MoveCourierCommand(courierId, Location.mustCreate(destination.getX(), y)))
-                    .getOrElseThrow();
+            moveTo(courierId, Location.mustCreate(destination.getX(), y));
         }
         int adjacentX = destination.getX() == 1 ? 2 : destination.getX() - 1;
         var adjacent = Location.mustCreate(adjacentX, destination.getY());
-        moveCourier.handle(new MoveCourierCommand(courierId, adjacent)).getOrElseThrow();
+        moveTo(courierId, adjacent);
         assertThat(getCouriers.handle(courierQuery)).containsExactly(new CourierDto(courierId, "Alex", adjacent));
 
-        completeOrder.handle(new CompleteOrderCommand(courierId, orderId)).getOrElseThrow();
+        completeOrder.handle(CompleteOrderCommand.create(courierId, orderId).getValueOrThrow()).getOrElseThrow();
 
         assertThat(getOrders.handle(orderQuery)).isEmpty();
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(Order.Status.COMPLETED);
         assertThat(couriers.findById(courierId).orElseThrow().getAssignments()).singleElement()
                 .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED));
+    }
+
+    private void moveTo(UUID courierId, Location location) {
+        moveCourier.handle(MoveCourierCommand.create(courierId, location).getValueOrThrow()).getOrElseThrow();
     }
 }

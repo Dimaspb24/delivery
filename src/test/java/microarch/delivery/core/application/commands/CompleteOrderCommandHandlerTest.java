@@ -21,7 +21,7 @@ class CompleteOrderCommandHandlerTest {
 
     private final CourierRepository couriers = mock(CourierRepository.class);
     private final OrderRepository orders = mock(OrderRepository.class);
-    private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandler(couriers, orders);
+    private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandlerImpl(couriers, orders);
 
     @Test
     void leavesOrderAndAssignmentUnchangedWhenCourierIsTooFar() {
@@ -32,7 +32,8 @@ class CompleteOrderCommandHandlerTest {
         when(couriers.findByIdForUpdate(courier.getId())).thenReturn(Optional.of(courier));
         when(orders.findById(order.getId())).thenReturn(Optional.of(order));
 
-        var result = handler.handle(new CompleteOrderCommand(courier.getId(), order.getId()));
+        var command = CompleteOrderCommand.create(courier.getId(), order.getId()).getValueOrThrow();
+        var result = handler.handle(command);
 
         assertThat(result.isFailure()).isTrue();
         assertThat(order.getStatus()).isEqualTo(Order.Status.ASSIGNED);

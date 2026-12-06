@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
+import microarch.delivery.core.application.commands.AssignOrderCommandHandler;
 import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.CourierRepository;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
-class DispatchOrderHandlerIntegrationTest extends PostgresIntegrationTestBase {
+class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBase {
 
     @Autowired
     private OrderRepository orderRepository;
@@ -24,7 +25,7 @@ class DispatchOrderHandlerIntegrationTest extends PostgresIntegrationTestBase {
     private CourierRepository courierRepository;
 
     @Autowired
-    private DispatchOrderHandler dispatch;
+    private AssignOrderCommandHandler dispatch;
 
     @Test
     void dispatchCommitsOrderAndCourierTogether() {
