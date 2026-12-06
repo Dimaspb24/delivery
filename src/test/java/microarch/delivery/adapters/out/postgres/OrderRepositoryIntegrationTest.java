@@ -1,92 +1,82 @@
 package microarch.delivery.adapters.out.postgres;
 
+import static microarch.delivery.fixtures.DeliveryFixtures.DEFAULT_LOCATION;
+import static microarch.delivery.fixtures.DeliveryFixtures.DEFAULT_VOLUME;
+import static microarch.delivery.fixtures.DeliveryFixtures.newAssignedOrder;
+import static microarch.delivery.fixtures.DeliveryFixtures.newCompletedOrder;
+import static microarch.delivery.fixtures.DeliveryFixtures.newOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
-import microarch.delivery.core.domain.model.Location;
-import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DataRetrievalFailureException;
-import org.springframework.test.annotation.DirtiesContext;
-import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class OrderRepositoryIntegrationTest extends PostgresIntegrationTestBase {
 
-    private static final Location LOCATION = Location.mustCreate(4, 5);
-    private static final Volume VOLUME = Volume.mustCreate(5);
-
     @Autowired
-    private OrderRepository orders;
-
-    @Autowired
-    private TransactionTemplate transactions;
+    private OrderRepository repository;
 
     @Test
     void addsRestoresAndUpdatesOrder() {
-        var order = createOrder();
-        transactions.executeWithoutResult(status -> orders.add(order));
+        var order = newOrder();
+        repository.add(order);
 
-        var restored = orders.findById(order.getId()).orElseThrow();
-        assertThat(restored.getLocation()).isEqualTo(LOCATION);
-        assertThat(restored.getVolume()).isEqualTo(VOLUME);
+        var restored = repository.findById(order.getId()).orElseThrow();
+        assertThat(restored.getLocation()).isEqualTo(DEFAULT_LOCATION);
+        assertThat(restored.getVolume()).isEqualTo(DEFAULT_VOLUME);
         assertThat(restored.getStatus()).isEqualTo(Order.Status.CREATED);
 
         restored.assign().getOrElseThrow();
-        transactions.executeWithoutResult(status -> orders.update(restored));
+        repository.update(restored);
 
-        assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.ASSIGNED);
-        assertThat(orders.findById(UUID.randomUUID())).isEmpty();
+        assertThat(repository.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.ASSIGNED);
+        assertThat(repository.findById(UUID.randomUUID())).isEmpty();
     }
 
     @Test
-    void queriesCreatedAndAssignedOrdersSeparately() {
-        var created = createOrder();
-        var assigned = createOrder();
-        var completed = createOrder();
-        assigned.assign().getOrElseThrow();
-        completed.assign().getOrElseThrow();
-        completed.complete().getOrElseThrow();
+    void findsAnyCreatedOrderAndAllAssignedOrdersAcrossStatuses() {
+        var firstAssigned = newAssignedOrder();
+        var secondAssigned = newAssignedOrder();
+        var completed = newCompletedOrder();
+        repository.add(firstAssigned);
+        repository.add(secondAssigned);
+        repository.add(completed);
 
-        assertThat(orders.findAnyCreated()).isEmpty();
-        transactions.executeWithoutResult(status -> {
-            orders.add(created);
-            orders.add(assigned);
-            orders.add(completed);
-        });
+        assertThat(repository.findAnyCreated()).isEmpty();
 
-        assertThat(orders.findAnyCreated().map(Order::getId)).contains(created.getId());
-        assertThat(orders.findAllAssigned()).extracting(Order::getId).containsExactly(assigned.getId());
+        var firstCreated = newOrder();
+        var secondCreated = newOrder();
+        repository.add(firstCreated);
+        repository.add(secondCreated);
+
+        assertThat(repository.findAnyCreated().orElseThrow().getId())
+                .isIn(firstCreated.getId(), secondCreated.getId());
+        assertThat(repository.findAllAssigned()).extracting(Order::getId)
+                .containsExactlyInAnyOrder(firstAssigned.getId(), secondAssigned.getId());
     }
 
     @Test
     void addingExistingOrderDoesNotOverwriteIt() {
-        var order = createOrder();
-        transactions.executeWithoutResult(status -> orders.add(order));
+        var order = newOrder();
+        repository.add(order);
 
-        var existing = orders.findById(order.getId()).orElseThrow();
+        var existing = repository.findById(order.getId()).orElseThrow();
         existing.assign().getOrElseThrow();
 
-        assertThatThrownBy(() -> orders.add(existing)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThat(orders.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.CREATED);
+        assertThatThrownBy(() -> repository.add(existing)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(repository.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.CREATED);
     }
 
     @Test
     void updatingMissingOrderDoesNotInsertIt() {
-        var order = createOrder();
+        var order = newOrder();
 
-        assertThatThrownBy(() -> orders.update(order)).isInstanceOf(DataRetrievalFailureException.class);
-        assertThat(orders.findById(order.getId())).isEmpty();
-    }
-
-    private static Order createOrder() {
-        return Order.create(UUID.randomUUID(), LOCATION, VOLUME).getValueOrThrow();
+        assertThatThrownBy(() -> repository.update(order)).isInstanceOf(DataRetrievalFailureException.class);
+        assertThat(repository.findById(order.getId())).isEmpty();
     }
 }

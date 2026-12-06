@@ -1,26 +1,32 @@
 package microarch.delivery.adapters.out.postgres;
 
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
+import microarch.delivery.DeliveryApplication;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
-@Testcontainers
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
+        classes = {DeliveryApplication.class, PostgresIntegrationTestBase.PostgresConfiguration.class},
+        properties = {
+            "spring.jpa.hibernate.ddl-auto=create-drop",
+            "spring.jpa.show-sql=false",
+            "spring.jpa.open-in-view=false"
+        })
+@Sql(statements = "TRUNCATE TABLE public.assignments, public.couriers, public.orders",
+        config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
 public abstract class PostgresIntegrationTestBase {
 
-    @SuppressWarnings("resource")
-    @Container
-    protected static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15.3")
-            .withDatabaseName("testdb").withUsername("test").withPassword("test");
+    @TestConfiguration(proxyBeanMethods = false)
+    static class PostgresConfiguration {
 
-    @DynamicPropertySource
-    static void configureDatasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-        registry.add("spring.datasource.username", POSTGRES::getUsername);
-        registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
-        registry.add("spring.jpa.show-sql", () -> false);
-        registry.add("spring.jpa.open-in-view", () -> false);
+        @Bean
+        @ServiceConnection
+        PostgreSQLContainer<?> postgres() {
+            return new PostgreSQLContainer<>("postgres:15.3");
+        }
     }
 }
