@@ -17,11 +17,13 @@ import org.springframework.http.HttpStatus;
 class GetOrdersControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
 
     @Autowired
+    private GetOrdersApi client;
+
+    @Autowired
     private OrderRepository orders;
 
     @Test
     void readsOnlyActiveOrdersThroughGeneratedClient() {
-        var client = new GetOrdersApi(apiClient());
         var created = newOrder();
         var assigned = newAssignedOrder();
         orders.add(created);
@@ -29,7 +31,7 @@ class GetOrdersControllerIntegrationTest extends DeliveryHttpIntegrationTestBase
         orders.add(newCompletedOrder());
         var location = new Location().x(DEFAULT_LOCATION.getX()).y(DEFAULT_LOCATION.getY());
 
-        var response = client.getOrdersWithHttpInfo();
+        var response = client.getOrdersWithHttpInfo().block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactlyInAnyOrder(

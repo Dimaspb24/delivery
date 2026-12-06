@@ -15,6 +15,9 @@ import org.springframework.http.HttpStatus;
 class CompleteOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
 
     @Autowired
+    private CompleteOrderApi client;
+
+    @Autowired
     private OrderRepository orders;
 
     @Autowired
@@ -22,13 +25,12 @@ class CompleteOrderControllerIntegrationTest extends DeliveryHttpIntegrationTest
 
     @Test
     void completesAssignedOrderThroughGeneratedClient() {
-        var client = new CompleteOrderApi(apiClient());
         var order = newAssignedOrder();
         var courier = newCourierWithAssignment(order.getId(), order.getVolume());
         orders.add(order);
         couriers.add(courier);
 
-        var response = client.completeOrderWithHttpInfo(courier.getId(), order.getId());
+        var response = client.completeOrderWithHttpInfo(courier.getId(), order.getId()).block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNull();

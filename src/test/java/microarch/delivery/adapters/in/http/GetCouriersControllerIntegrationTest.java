@@ -15,15 +15,17 @@ import org.springframework.http.HttpStatus;
 class GetCouriersControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
 
     @Autowired
+    private GetCouriersApi client;
+
+    @Autowired
     private CourierRepository couriers;
 
     @Test
     void readsCouriersThroughGeneratedClient() {
-        var client = new GetCouriersApi(apiClient());
         var courier = newCourier("Anna");
         couriers.add(courier);
 
-        var response = client.getCouriersWithHttpInfo();
+        var response = client.getCouriersWithHttpInfo().block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactly(new Courier().id(courier.getId()).name("Anna")

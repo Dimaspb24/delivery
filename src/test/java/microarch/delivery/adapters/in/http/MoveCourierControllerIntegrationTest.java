@@ -13,21 +13,23 @@ import microarch.delivery.testclient.model.Location;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 class MoveCourierControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
+
+    @Autowired
+    private MoveCourierApi client;
 
     @Autowired
     private CourierRepository couriers;
 
     @Test
     void movesCourierToZeroCoordinateThroughGeneratedClient() {
-        var client = new MoveCourierApi(apiClient());
         var origin = microarch.delivery.core.domain.model.Location.mustCreate(1, 1);
         var courier = Courier.create("Anna", origin).getValueOrThrow();
         couriers.add(courier);
 
-        var response = client.moveCourierWithHttpInfo(courier.getId(), new Location().x(0).y(1));
+        var response = client.moveCourierWithHttpInfo(courier.getId(), new Location().x(0).y(1)).block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNull();
@@ -37,12 +39,11 @@ class MoveCourierControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
 
     @Test
     void returnsConflictWithDomainCodeAndMessageForUnknownCourier() {
-        var client = new MoveCourierApi(apiClient());
         var courierId = UUID.randomUUID();
         var expected = GeneralErrors.notFound("courier", courierId);
 
-        assertThatExceptionOfType(HttpClientErrorException.class)
-                .isThrownBy(() -> client.moveCourier(courierId, new Location().x(0).y(1)))
+        assertThatExceptionOfType(WebClientResponseException.class)
+                .isThrownBy(() -> client.moveCourier(courierId, new Location().x(0).y(1)).block(REQUEST_TIMEOUT))
                 .satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {

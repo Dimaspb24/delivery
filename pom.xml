@@ -128,6 +128,11 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+            <scope>test</scope>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -346,7 +351,7 @@
                         <configuration>
                             <inputSpec>${project.basedir}/src/main/openapi/delivery.yaml</inputSpec>
                             <generatorName>java</generatorName>
-                            <library>resttemplate</library>
+                            <library>webclient</library>
                             <output>${project.build.directory}/generated-test-sources/openapi</output>
                             <apiPackage>microarch.delivery.testclient.api</apiPackage>
                             <modelPackage>microarch.delivery.testclient.model</modelPackage>

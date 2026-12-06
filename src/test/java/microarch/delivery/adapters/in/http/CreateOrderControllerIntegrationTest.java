@@ -12,22 +12,24 @@ import microarch.delivery.testclient.model.NewOrder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
+
+    @Autowired
+    private CreateOrderApi client;
 
     @Autowired
     private OrderRepository orders;
 
     @Test
     void createsAZeroVolumeOrderAndReturnsTheSameIdOnRetry() {
-        var client = new CreateOrderApi(apiClient());
         var orderId = UUID.randomUUID();
         var address = new Address().country("RU").city("Moscow").street("Lesnaya").house("1").apartment("2");
         var request = new NewOrder().id(orderId).address(address).volume(0);
 
-        var created = client.createOrderWithHttpInfo(request);
-        var repeated = client.createOrderWithHttpInfo(request.volume(3));
+        var created = client.createOrderWithHttpInfo(request).block(REQUEST_TIMEOUT);
+        var repeated = client.createOrderWithHttpInfo(request.volume(3)).block(REQUEST_TIMEOUT);
 
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(created.getBody()).isNotNull().satisfies(body -> assertThat(body.getOrderId()).isEqualTo(orderId));
@@ -40,11 +42,10 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
 
     @Test
     void rejectsOrderWithoutAnAddress() {
-        var client = new CreateOrderApi(apiClient());
         var orderId = UUID.randomUUID();
 
-        assertThatExceptionOfType(HttpClientErrorException.class)
-                .isThrownBy(() -> client.createOrder(new NewOrder().id(orderId).volume(0)))
+        assertThatExceptionOfType(WebClientResponseException.class)
+                .isThrownBy(() -> client.createOrder(new NewOrder().id(orderId).volume(0)).block(REQUEST_TIMEOUT))
                 .satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
