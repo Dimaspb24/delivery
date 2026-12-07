@@ -35,7 +35,7 @@ class CreateOrderControllerTest {
         var command = ArgumentCaptor.forClass(CreateOrderCommand.class);
         verify(handler).handle(command.capture());
         assertThat(command.getValue().getOrderId()).isEqualTo(orderId);
-        assertThat(command.getValue().getCity()).isEqualTo("Moscow");
+        assertThat(command.getValue().getAddress().getCity()).isEqualTo("Moscow");
         assertThat(command.getValue().getVolume().getLiters()).isZero();
     }
 }

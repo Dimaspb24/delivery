@@ -47,6 +47,14 @@ mvn clean compile
 `ASSIGN_ORDERS_INTERVAL` позволяет изменить его, например на `2s`. По умолчанию используется `1s`.
 
 # Генерация gRPC клиента из Protobuf
+
+Maven генерирует клиент Geo из [`src/main/proto/geo.proto`](src/main/proto/geo.proto) на этапе сборки.
+Для локальной проверки запустите `docker compose up -d postgres geo` в Infrastructure, затем запустите Delivery.
+Создайте заказ с улицей `Серверная` и проверьте его точку `(6, 6)` в списке незавершённых заказов.
+
+Адрес Geo задают `GEO_SERVICE_GRPC_HOST` и `GEO_SERVICE_GRPC_PORT` (по умолчанию `localhost:5004`).
+`GEO_SERVICE_GRPC_TIMEOUT` задаёт тайм-аут вызова, по умолчанию `2s`.
+
 ```
 mvn clean compile
 ```

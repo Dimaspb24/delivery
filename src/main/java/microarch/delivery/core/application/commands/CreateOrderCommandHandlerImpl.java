@@ -3,30 +3,32 @@ package microarch.delivery.core.application.commands;
 import java.util.UUID;
 import libs.errs.Error;
 import libs.errs.Result;
-import microarch.delivery.core.domain.model.Location;
+import lombok.RequiredArgsConstructor;
 import microarch.delivery.core.domain.model.order.Order;
+import microarch.delivery.core.ports.GeoClient;
 import microarch.delivery.core.ports.OrderRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class CreateOrderCommandHandlerImpl implements CreateOrderCommandHandler {
 
     private final OrderRepository orders;
-
-    public CreateOrderCommandHandlerImpl(OrderRepository orders) {
-        this.orders = orders;
-    }
+    private final GeoClient geo;
 
     @Override
-    @Transactional
     public Result<UUID, Error> handle(CreateOrderCommand command) {
         var existing = orders.findById(command.getOrderId());
         if (existing.isPresent()) {
             return Result.success(existing.get().getId());
         }
 
-        var created = Order.create(command.getOrderId(), Location.random(), command.getVolume());
+        var location = geo.getLocation(command.getAddress());
+        if (location.isFailure()) {
+            return Result.failure(location.getError());
+        }
+
+        var created = Order.create(command.getOrderId(), location.getValue(), command.getVolume());
         if (created.isFailure()) {
             return Result.failure(created.getError());
         }
