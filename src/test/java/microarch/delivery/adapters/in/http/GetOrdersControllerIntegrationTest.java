@@ -34,7 +34,7 @@ class GetOrdersControllerIntegrationTest extends DeliveryHttpIntegrationTestBase
         var response = client.getOrdersWithHttpInfo().block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).containsExactlyInAnyOrder(new Order().id(created.getId()).location(location),
-                new Order().id(assigned.getId()).location(location));
+        assertThat(response.getBody()).containsExactlyInAnyOrder(
+                new Order().id(created.getId()).location(location), new Order().id(assigned.getId()).location(location));
     }
 }

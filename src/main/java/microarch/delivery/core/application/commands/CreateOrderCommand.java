@@ -23,15 +23,18 @@ public final class CreateOrderCommand {
 
     public static Result<CreateOrderCommand, Error> create(UUID orderId, String country, String city, String street,
             String house, String apartment, int volume) {
-        var error = Guard.combine(Guard.againstNullOrEmpty(orderId, "orderId"),
-                Guard.againstNullOrEmpty(country, "country"), Guard.againstNullOrEmpty(city, "city"),
-                Guard.againstNullOrEmpty(street, "street"), Guard.againstNullOrEmpty(house, "house"),
+        var error = Guard.combine(
+                Guard.againstNullOrEmpty(orderId, "orderId"),
+                Guard.againstNullOrEmpty(country, "country"),
+                Guard.againstNullOrEmpty(city, "city"),
+                Guard.againstNullOrEmpty(street, "street"),
+                Guard.againstNullOrEmpty(house, "house"),
                 Guard.againstNullOrEmpty(apartment, "apartment"));
         if (error != null) {
             return Result.failure(error);
         }
 
-        return Volume.create(volume).map(
-                validVolume -> new CreateOrderCommand(orderId, country, city, street, house, apartment, validVolume));
+        return Volume.create(volume)
+                .map(validVolume -> new CreateOrderCommand(orderId, country, city, street, house, apartment, validVolume));
     }
 }

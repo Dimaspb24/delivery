@@ -12,6 +12,8 @@ import microarch.delivery.testclient.model.NewOrder;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
@@ -41,6 +43,32 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
     }
 
     @Test
+    void rejectsFractionalOrderVolume() {
+        var orderId = UUID.randomUUID();
+        var request = """
+                {
+                  "id": "%s",
+                  "address": {"country": "RU", "city": "Moscow", "street": "Lesnaya", "house": "1", "apartment": "2"},
+                  "volume": 1.9
+                }
+                """.formatted(orderId);
+        var http = WebTestClient.bindToServer()
+                .baseUrl(client.getApiClient().getBasePath())
+                .responseTimeout(REQUEST_TIMEOUT)
+                .build();
+
+        http.post().uri("/api/v1/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.code").isNumber()
+                .jsonPath("$.code").isEqualTo(400);
+        assertThat(orders.findById(orderId)).isEmpty();
+    }
+
+    @Test
     void rejectsOrderWithoutAnAddress() {
         var orderId = UUID.randomUUID();
 
@@ -49,7 +77,7 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
                 .satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
-                        assertThat(error.getCode()).isEqualTo("request.invalid");
+                        assertThat(error.getCode()).isEqualTo(400);
                         assertThat(error.getMessage()).isNotBlank();
                     });
                 });

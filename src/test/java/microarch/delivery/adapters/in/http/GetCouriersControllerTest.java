@@ -8,9 +8,10 @@ import java.util.List;
 import java.util.UUID;
 import microarch.delivery.adapters.in.http.mappers.DeliveryMapperImpl;
 import microarch.delivery.adapters.in.http.model.Courier;
+import microarch.delivery.adapters.in.http.model.Location;
 import microarch.delivery.core.application.queries.GetAllCouriersQueryHandler;
 import microarch.delivery.core.application.queries.dto.CourierDto;
-import microarch.delivery.core.domain.model.Location;
+import microarch.delivery.core.application.queries.dto.LocationDto;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
@@ -22,12 +23,12 @@ class GetCouriersControllerTest {
     @Test
     void mapsTheQueryResultToTheHttpResponse() {
         var courierId = UUID.randomUUID();
-        when(handler.handle()).thenReturn(List.of(new CourierDto(courierId, "Anna", Location.mustCreate(0, 1))));
+        when(handler.handle()).thenReturn(List.of(new CourierDto(courierId, "Anna", new LocationDto(0, 1))));
 
         var response = controller.getCouriers();
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactly(
-                new Courier(courierId, "Anna", new microarch.delivery.adapters.in.http.model.Location(0, 1)));
+                new Courier(courierId, "Anna", new Location(0, 1)));
     }
 }

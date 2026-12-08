@@ -33,20 +33,21 @@ class MoveCourierControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNull();
-        assertThat(couriers.findById(courier.getId())).hasValueSatisfying(saved -> assertThat(saved.getLocation())
-                .isEqualTo(microarch.delivery.core.domain.model.Location.mustCreate(0, 1)));
+        assertThat(couriers.findById(courier.getId())).hasValueSatisfying(saved ->
+                assertThat(saved.getLocation()).isEqualTo(microarch.delivery.core.domain.model.Location.mustCreate(0, 1)));
     }
 
     @Test
-    void returnsConflictWithDomainCodeAndMessageForUnknownCourier() {
+    void returnsConflictWithDomainMessageForUnknownCourier() {
         var courierId = UUID.randomUUID();
         var expected = GeneralErrors.notFound("courier", courierId);
 
         assertThatExceptionOfType(WebClientResponseException.class)
-                .isThrownBy(() -> client.moveCourier(courierId, new Location().x(0).y(1)).block(REQUEST_TIMEOUT)).satisfies(failure -> {
+                .isThrownBy(() -> client.moveCourier(courierId, new Location().x(0).y(1)).block(REQUEST_TIMEOUT))
+                .satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
-                        assertThat(error.getCode()).isEqualTo(expected.getCode());
+                        assertThat(error.getCode()).isEqualTo(409);
                         assertThat(error.getMessage()).isEqualTo(expected.getMessage());
                     });
                 });

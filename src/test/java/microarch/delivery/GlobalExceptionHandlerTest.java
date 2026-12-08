@@ -14,15 +14,24 @@ class GlobalExceptionHandlerTest {
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
     @Test
-    void returnsStringCodeForRequestRejectedBeforeTheUseCase() throws Exception {
+    void returnsHttpStatusCodeForRequestRejectedBeforeTheUseCase() throws Exception {
         var response = handler.handleException(new TypeMismatchException("invalid", Integer.class),
                 mock(WebRequest.class));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isInstanceOfSatisfying(Error.class, error -> {
-            assertThat(error.getCode()).isEqualTo("request.invalid");
+            assertThat(error.getCode()).isEqualTo(400);
             assertThat(error.getMessage()).isNotBlank();
         });
+    }
+
+    @Test
+    void returnsGenericConflictForOptimisticLockingFailure() {
+        var response = handler.handleOptimisticLockingFailure();
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody())
+                .isEqualTo(new Error(409, "Не удалось выполнить операцию из-за конфликта данных"));
     }
 
     @Test
@@ -30,6 +39,6 @@ class GlobalExceptionHandlerTest {
         var response = handler.handleUnexpected(new IllegalStateException("Internal exception details"));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
-        assertThat(response.getBody()).isEqualTo(new Error("server.internal", "Внутренняя ошибка сервиса"));
+        assertThat(response.getBody()).isEqualTo(new Error(500, "Внутренняя ошибка сервиса"));
     }
 }

@@ -6,8 +6,9 @@ import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.TestPropertySource;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, classes = { DeliveryApplication.class,
-        PostgresIntegrationTestBase.PostgresConfiguration.class, DeliveryHttpTestClients.class })
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        classes = {DeliveryApplication.class, PostgresIntegrationTestBase.PostgresConfiguration.class,
+                DeliveryHttpTestClients.class})
 @TestPropertySource(properties = "spring.jpa.hibernate.ddl-auto=create")
 abstract class DeliveryHttpIntegrationTestBase extends PostgresIntegrationTestBase {
 

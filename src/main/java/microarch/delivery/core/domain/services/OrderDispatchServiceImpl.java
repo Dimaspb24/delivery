@@ -26,7 +26,8 @@ public final class OrderDispatchServiceImpl implements OrderDispatchService {
             return Result.failure(GeneralErrors.valueIsInvalid("couriers", "contains null"));
         }
 
-        var winner = couriers.stream().filter(courier -> courier.canTakeOrder(order.getVolume()))
+        var winner = couriers.stream()
+                .filter(courier -> courier.canTakeOrder(order.getVolume()))
                 .min(Comparator.comparingLong(courier -> courier.getLocation().distanceTo(order.getLocation())))
                 .orElse(null);
         if (winner == null) {

@@ -10,7 +10,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class VolumeTest {
 
     @ParameterizedTest
-    @ValueSource(ints = { 0, 1, 5, Integer.MAX_VALUE })
+    @ValueSource(ints = {0, 1, 5, Integer.MAX_VALUE})
     void createsNonNegativeVolume(int liters) {
         var result = Volume.create(liters);
 
@@ -19,7 +19,7 @@ class VolumeTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = { -1, Integer.MIN_VALUE })
+    @ValueSource(ints = {-1, Integer.MIN_VALUE})
     void rejectsNegativeVolume(int liters) {
         var result = Volume.create(liters);
 

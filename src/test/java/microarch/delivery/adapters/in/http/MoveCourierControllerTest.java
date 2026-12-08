@@ -45,10 +45,8 @@ class MoveCourierControllerTest {
         when(handler.handle(any())).thenReturn(UnitResult.failure(error));
 
         assertThatExceptionOfType(HttpRequestException.class)
-                .isThrownBy(() -> controller.moveCourier(courierId, new Location(0, 1))).withMessage(error.getMessage())
-                .satisfies(failure -> {
-                    assertThat(failure.getStatus()).isEqualTo(HttpStatus.CONFLICT);
-                    assertThat(failure.getCode()).isEqualTo(error.getCode());
-                });
+                .isThrownBy(() -> controller.moveCourier(courierId, new Location(0, 1)))
+                .withMessage(error.getMessage())
+                .satisfies(failure -> assertThat(failure.getStatus()).isEqualTo(HttpStatus.CONFLICT));
     }
 }

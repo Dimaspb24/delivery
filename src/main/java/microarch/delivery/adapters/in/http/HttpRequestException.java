@@ -10,12 +10,10 @@ import org.springframework.http.HttpStatus;
 public final class HttpRequestException extends RuntimeException {
 
     private final HttpStatus status;
-    private final String code;
 
     private HttpRequestException(HttpStatus status, Error error) {
         super(error.getMessage());
         this.status = status;
-        this.code = error.getCode();
     }
 
     public static <T> T valueOrThrow(Result<T, Error> result, HttpStatus failureStatus) {
