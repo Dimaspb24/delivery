@@ -38,8 +38,8 @@ class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBa
 
         assertThat(winner.getId()).isEqualTo(courier.getId());
         assertThat(orderRepository.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.ASSIGNED);
-        assertThat(courierRepository.findById(courier.getId()).orElseThrow().getAssignments()).singleElement()
-                .satisfies(assignment -> assertThat(assignment.getOrderId()).isEqualTo(order.getId()));
+        assertThat(courierRepository.findById(courier.getId()).orElseThrow().getAssignments())
+                .singleElement().satisfies(assignment -> assertThat(assignment.getOrderId()).isEqualTo(order.getId()));
     }
 
     @Test

@@ -17,8 +17,8 @@ public interface OrderJpaRepository extends JpaRepository<Order, UUID> {
             VALUES (:id, :x, :y, :volume, :status, 0)
             ON CONFLICT (id) DO NOTHING
             """, nativeQuery = true)
-    void insertIfAbsent(@Param("id") UUID id, @Param("x") int x, @Param("y") int y, @Param("volume") int volume,
-            @Param("status") String status);
+    void insertIfAbsent(@Param("id") UUID id, @Param("x") int x, @Param("y") int y,
+            @Param("volume") int volume, @Param("status") String status);
 
     Optional<Order> findFirstByStatus(Order.Status status);
 

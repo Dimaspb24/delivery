@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.UUID;
 import microarch.delivery.core.domain.model.Location;
-import microarch.delivery.core.ports.GeoClient;
 import microarch.delivery.core.ports.OrderRepository;
 import microarch.delivery.testclient.api.CreateOrderApi;
 import microarch.delivery.testclient.model.Address;
@@ -18,6 +17,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.reactive.server.WebTestClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBase {
@@ -48,6 +49,32 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
     }
 
     @Test
+    void rejectsFractionalOrderVolume() {
+        var orderId = UUID.randomUUID();
+        var request = """
+                {
+                  "id": "%s",
+                  "address": {"country": "RU", "city": "Moscow", "street": "Lesnaya", "house": "1", "apartment": "2"},
+                  "volume": 1.9
+                }
+                """.formatted(orderId);
+        var http = WebTestClient.bindToServer()
+                .baseUrl(client.getApiClient().getBasePath())
+                .responseTimeout(REQUEST_TIMEOUT)
+                .build();
+
+        http.post().uri("/api/v1/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(request)
+                .exchange()
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.code").isNumber()
+                .jsonPath("$.code").isEqualTo(400);
+        assertThat(orders.findById(orderId)).isEmpty();
+    }
+
+    @Test
     void rejectsOrderWithoutAnAddress() {
         var orderId = UUID.randomUUID();
 
@@ -56,7 +83,7 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
                 .satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
-                        assertThat(error.getCode()).isEqualTo("request.invalid");
+                        assertThat(error.getCode()).isEqualTo(400);
                         assertThat(error.getMessage()).isNotBlank();
                     });
                 });
@@ -64,20 +91,21 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
     }
 
     @ParameterizedTest
-    @CsvSource({"Unavailable,geo.unavailable", "Missing location,geo.invalid.response"})
-    void returnsGeoErrorWithoutPersistingOrder(String street, String expectedCode) {
+    @CsvSource({
+        "Unavailable, Сервис Geo недоступен или не ответил вовремя",
+        "Missing location, Сервис Geo вернул некорректную точку доставки"
+    })
+    void returnsConflictForGeoFailureWithoutPersistingOrder(String street, String expectedMessage) {
         var orderId = UUID.randomUUID();
         var request = new NewOrder().id(orderId).address(address(street)).volume(5);
 
         assertThatExceptionOfType(WebClientResponseException.class)
                 .isThrownBy(() -> client.createOrder(request).block(REQUEST_TIMEOUT))
                 .satisfies(failure -> {
-                    assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+                    assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
-                        var expected = expectedCode.equals("geo.unavailable")
-                                ? GeoClient.Errors.unavailable() : GeoClient.Errors.invalidResponse();
-                        assertThat(error.getCode()).isEqualTo(expected.getCode());
-                        assertThat(error.getMessage()).isEqualTo(expected.getMessage());
+                        assertThat(error.getCode()).isEqualTo(409);
+                        assertThat(error.getMessage()).isEqualTo(expectedMessage);
                     });
                 });
         assertThat(orders.findById(orderId)).isEmpty();

@@ -6,6 +6,7 @@ import static microarch.delivery.fixtures.DeliveryFixtures.newOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
+import microarch.delivery.core.application.queries.dto.LocationDto;
 import microarch.delivery.core.application.queries.dto.OrderDto;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
@@ -27,8 +28,10 @@ class GetNotCompletedOrdersQueryHandlerIntegrationTest extends PostgresIntegrati
         orders.add(assigned);
         orders.add(newCompletedOrder());
 
-        assertThat(handler.handle()).containsExactlyInAnyOrder(new OrderDto(created.getId(), created.getLocation()),
-                new OrderDto(assigned.getId(), assigned.getLocation()));
+        var expectedLocation = new LocationDto(4, 5);
+        assertThat(handler.handle()).containsExactlyInAnyOrder(
+                new OrderDto(created.getId(), expectedLocation),
+                new OrderDto(assigned.getId(), expectedLocation));
     }
 
     @Test

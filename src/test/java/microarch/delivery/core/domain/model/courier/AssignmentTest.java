@@ -44,7 +44,8 @@ class AssignmentTest {
     }
 
     private static Stream<Arguments> missingRequiredFields() {
-        return Stream.of(Arguments.of("orderId", null, ORDER_VOLUME, ORDER_LOCATION),
+        return Stream.of(
+                Arguments.of("orderId", null, ORDER_VOLUME, ORDER_LOCATION),
                 Arguments.of("orderId", new UUID(0, 0), ORDER_VOLUME, ORDER_LOCATION),
                 Arguments.of("volume", ORDER_ID, null, ORDER_LOCATION),
                 Arguments.of("location", ORDER_ID, ORDER_VOLUME, null));
@@ -65,7 +66,7 @@ class AssignmentTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "4, 5", "3, 5", "5, 5", "4, 4", "4, 6" })
+    @CsvSource({"4, 5", "3, 5", "5, 5", "4, 4", "4, 6"})
     void completesInSameCellOrOneStepAway(int courierX, int courierY) {
         var assignment = createAssignment();
 
@@ -76,7 +77,7 @@ class AssignmentTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "2, 5", "4, 7", "5, 6" })
+    @CsvSource({"2, 5", "4, 7", "5, 6"})
     void rejectsCompletionMoreThanOneStepAway(int courierX, int courierY) {
         var assignment = createAssignment();
 

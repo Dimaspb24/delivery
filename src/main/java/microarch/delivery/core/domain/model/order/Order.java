@@ -80,7 +80,9 @@ public class Order extends Aggregate<UUID> {
     }
 
     public enum Status {
-        CREATED, ASSIGNED, COMPLETED
+        CREATED,
+        ASSIGNED,
+        COMPLETED
     }
 
     public static final class Errors {

@@ -31,9 +31,9 @@ DELETE FROM public.outbox;
 Maven-плагин OpenAPI Generator генерирует интерфейсы и DTO из
 [`src/main/openapi/delivery.yaml`](src/main/openapi/delivery.yaml) в фазе `generate-sources`.
 Контракт основан на [system-design, коммит `50620b5`](https://gitlab.com/microarch-ru/ddd-in-practice/system-design/-/blob/50620b5e2db5b8cb1fe79483b179f3aa269b672a/services/delivery/contracts/openapi.yml).
-Поле `Error.code` имеет тип `string` и передаёт код ошибки Delivery.
+Поле `Error.code` содержит числовой код HTTP-статуса (`integer/int32`).
 Некорректный запрос возвращает HTTP `400`. Если запрос валиден, но сценарий завершается доменной ошибкой,
-сервер возвращает HTTP `409` и соответствующий доменный код.
+сервер возвращает HTTP `409` и описание причины в `Error.message`.
 В IntelliJ IDEA запустите `compile` в окне Maven. Для проверки API импортируйте этот же YAML в Postman
 и используйте базовый адрес `http://localhost:8082`.
 
@@ -54,6 +54,7 @@ Maven генерирует клиент Geo из [`src/main/proto/geo.proto`](sr
 
 Адрес Geo задают `GEO_SERVICE_GRPC_HOST` и `GEO_SERVICE_GRPC_PORT` (по умолчанию `localhost:5004`).
 `GEO_SERVICE_GRPC_TIMEOUT` задаёт тайм-аут вызова, по умолчанию `2s`.
+Если Geo недоступен или возвращает некорректную точку доставки, создание нового заказа возвращает HTTP `409`.
 
 ```
 mvn clean compile

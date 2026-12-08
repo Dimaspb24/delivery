@@ -19,7 +19,7 @@ public class GetAllCouriersQueryHandlerImpl implements GetAllCouriersQueryHandle
     @Transactional(readOnly = true)
     public List<CourierDto> handle() {
         return entityManager.createQuery("""
-                SELECT new microarch.delivery.core.application.queries.dto.CourierDto(c.id, c.name, c.location)
+                SELECT new microarch.delivery.core.application.queries.dto.CourierDto(c.id, c.name, c.location.x, c.location.y)
                 FROM Courier c
                 """, CourierDto.class).getResultList();
     }

@@ -16,6 +16,7 @@ import microarch.delivery.core.application.commands.MoveCourierCommandHandler;
 import microarch.delivery.core.application.queries.GetAllCouriersQueryHandler;
 import microarch.delivery.core.application.queries.GetNotCompletedOrdersQueryHandler;
 import microarch.delivery.core.application.queries.dto.CourierDto;
+import microarch.delivery.core.application.queries.dto.LocationDto;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
 import microarch.delivery.core.domain.model.order.Order;
@@ -52,7 +53,7 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
                 .getValueOrThrow();
         createOrder.handle(orderCommand).getValueOrThrow();
         var courierId = createCourier.handle(CreateCourierCommand.create("Alex").getValueOrThrow()).getValueOrThrow();
-        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", Location.mustCreate(1, 1)));
+        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", new LocationDto(1, 1)));
 
         var openOrders = getOrders.handle();
         assertThat(openOrders).singleElement().satisfies(order -> assertThat(order.id()).isEqualTo(orderId));
@@ -61,16 +62,17 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(assignOrder.handle().getValueOrThrow().getId()).isEqualTo(courierId);
         assertThat(getOrders.handle()).isEqualTo(openOrders);
 
-        for (int x = 2; x <= destination.getX(); x++) {
+        for (int x = 2; x <= destination.x(); x++) {
             moveTo(courierId, Location.mustCreate(x, 1));
         }
-        for (int y = 2; y <= destination.getY(); y++) {
-            moveTo(courierId, Location.mustCreate(destination.getX(), y));
+        for (int y = 2; y <= destination.y(); y++) {
+            moveTo(courierId, Location.mustCreate(destination.x(), y));
         }
-        int adjacentX = destination.getX() == 1 ? 2 : destination.getX() - 1;
-        var adjacent = Location.mustCreate(adjacentX, destination.getY());
+        int adjacentX = destination.x() == 1 ? 2 : destination.x() - 1;
+        var adjacent = Location.mustCreate(adjacentX, destination.y());
         moveTo(courierId, adjacent);
-        assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", adjacent));
+        assertThat(getCouriers.handle()).containsExactly(
+                new CourierDto(courierId, "Alex", new LocationDto(adjacentX, destination.y())));
 
         completeOrder.handle(CompleteOrderCommand.create(courierId, orderId).getValueOrThrow()).getOrElseThrow();
 

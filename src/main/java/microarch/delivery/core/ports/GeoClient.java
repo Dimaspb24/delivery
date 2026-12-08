@@ -24,9 +24,5 @@ public interface GeoClient {
         public static Error invalidResponse() {
             return Error.of(INVALID_RESPONSE, "Сервис Geo вернул некорректную точку доставки");
         }
-
-        public static boolean isGeoFailure(Error error) {
-            return UNAVAILABLE.equals(error.getCode()) || INVALID_RESPONSE.equals(error.getCode());
-        }
     }
 }

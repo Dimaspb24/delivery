@@ -32,7 +32,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '409':
-          description: Конфликт при создании заказа
+          description: Ошибка при выполнении сценария создания заказа, включая ошибку Geo
           content:
             application/json:
               schema:
@@ -343,8 +343,9 @@ components:
         - message
       properties:
         code:
-          type: string
-          description: Код ошибки
+          type: integer
+          format: int32
+          description: Код HTTP-статуса
         message:
           type: string
           description: Текст ошибки

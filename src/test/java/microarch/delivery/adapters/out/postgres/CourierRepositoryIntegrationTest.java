@@ -37,8 +37,8 @@ class CourierRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(restored.getName()).isEqualTo("Маша");
         assertThat(restored.getLocation()).isEqualTo(DEFAULT_LOCATION);
         assertThat(restored.getMaxVolume()).isEqualTo(Volume.mustCreate(20));
-        assertThat(restored.getAssignments()).extracting(Assignment::getOrderId).containsExactlyInAnyOrder(firstOrder,
-                secondOrder);
+        assertThat(restored.getAssignments()).extracting(Assignment::getOrderId)
+                .containsExactlyInAnyOrder(firstOrder, secondOrder);
 
         var destination = Location.mustCreate(5, 5);
         restored.moveTo(destination).getOrElseThrow();
@@ -47,8 +47,9 @@ class CourierRepositoryIntegrationTest extends PostgresIntegrationTestBase {
 
         var updated = repository.findById(courier.getId()).orElseThrow();
         assertThat(updated.getLocation()).isEqualTo(destination);
-        assertThat(updated.getAssignments()).extracting(Assignment::getOrderId, Assignment::getStatus,
-                Assignment::getLocation, Assignment::getVolume).containsExactlyInAnyOrder(
+        assertThat(updated.getAssignments())
+                .extracting(Assignment::getOrderId, Assignment::getStatus, Assignment::getLocation, Assignment::getVolume)
+                .containsExactlyInAnyOrder(
                         tuple(firstOrder, AssignmentStatus.COMPLETED, DEFAULT_LOCATION, DEFAULT_VOLUME),
                         tuple(secondOrder, AssignmentStatus.ASSIGNED, DEFAULT_LOCATION, DEFAULT_VOLUME));
     }
@@ -64,8 +65,8 @@ class CourierRepositoryIntegrationTest extends PostgresIntegrationTestBase {
         var restored = repository.findAll();
 
         assertThat(restored).extracting(Courier::getId).containsExactlyInAnyOrder(busy.getId(), idle.getId());
-        var restoredBusy = restored.stream().filter(courier -> courier.getId().equals(busy.getId())).findFirst()
-                .orElseThrow();
+        var restoredBusy = restored.stream().filter(courier -> courier.getId().equals(busy.getId()))
+                .findFirst().orElseThrow();
         assertThat(restoredBusy.getAssignments()).extracting(Assignment::getOrderId).containsExactly(orderId);
     }
 

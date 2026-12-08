@@ -20,10 +20,11 @@ public class GetNotCompletedOrdersQueryHandlerImpl implements GetNotCompletedOrd
     @Transactional(readOnly = true)
     public List<OrderDto> handle() {
         return entityManager.createQuery("""
-                SELECT new microarch.delivery.core.application.queries.dto.OrderDto(o.id, o.location)
+                SELECT new microarch.delivery.core.application.queries.dto.OrderDto(o.id, o.location.x, o.location.y)
                 FROM Order o
                 WHERE o.status IN :statuses
-                """, OrderDto.class).setParameter("statuses", List.of(Order.Status.CREATED, Order.Status.ASSIGNED))
+                """, OrderDto.class)
+                .setParameter("statuses", List.of(Order.Status.CREATED, Order.Status.ASSIGNED))
                 .getResultList();
     }
 }

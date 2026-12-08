@@ -28,8 +28,8 @@ class CompleteOrderCommandHandlerTest {
     private final OrderRepository orders = mock(OrderRepository.class);
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     private final SimpleTransactionStatus transaction = new SimpleTransactionStatus();
-    private final CompleteOrderCommandHandler handler = new CompleteOrderCommandHandlerImpl(couriers, orders,
-            new TransactionTemplate(transactionManager));
+    private final CompleteOrderCommandHandler handler =
+            new CompleteOrderCommandHandlerImpl(couriers, orders, new TransactionTemplate(transactionManager));
 
     @BeforeEach
     void prepareTransaction() {
