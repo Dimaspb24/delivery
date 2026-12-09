@@ -13,5 +13,7 @@ public interface CourierRepository {
 
     Optional<Courier> findById(UUID courierId);
 
+    Optional<Courier> findByIdForUpdate(UUID courierId);
+
     List<Courier> findAll();
 }

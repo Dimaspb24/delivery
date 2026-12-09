@@ -1,4 +1,4 @@
-package microarch.delivery.core.application;
+package microarch.delivery.core.application.commands;
 
 import libs.errs.Error;
 import libs.errs.Result;
@@ -10,18 +10,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class DispatchOrderHandler {
+public class AssignOrderCommandHandlerImpl implements AssignOrderCommandHandler {
 
     private final OrderRepository orders;
     private final CourierRepository couriers;
     private final OrderDispatchService dispatchService;
 
-    public DispatchOrderHandler(OrderRepository orders, CourierRepository couriers, OrderDispatchService dispatchService) {
+    public AssignOrderCommandHandlerImpl(OrderRepository orders, CourierRepository couriers, OrderDispatchService dispatchService) {
         this.orders = orders;
         this.couriers = couriers;
         this.dispatchService = dispatchService;
     }
 
+    @Override
     @Transactional
     public Result<Courier, Error> handle() {
         var orderResult = orders.findAnyCreated();

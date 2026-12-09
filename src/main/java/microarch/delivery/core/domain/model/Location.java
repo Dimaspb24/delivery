@@ -2,6 +2,7 @@ package microarch.delivery.core.domain.model;
 
 import jakarta.persistence.Embeddable;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import libs.ddd.ValueObject;
 import libs.errs.Error;
 import libs.errs.Guard;
@@ -39,6 +40,12 @@ public final class Location extends ValueObject<Location> {
 
     public static Location mustCreate(int x, int y) {
         return create(x, y).getValueOrThrow();
+    }
+
+    public static Location random() {
+        var random = ThreadLocalRandom.current();
+        return new Location(random.nextInt(MIN_COORDINATE, MAX_COORDINATE + 1),
+                random.nextInt(MIN_COORDINATE, MAX_COORDINATE + 1));
     }
 
     public int distanceTo(Location other) {

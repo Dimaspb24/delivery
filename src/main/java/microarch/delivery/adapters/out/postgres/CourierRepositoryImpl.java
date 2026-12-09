@@ -40,6 +40,11 @@ public class CourierRepositoryImpl implements CourierRepository {
     }
 
     @Override
+    public Optional<Courier> findByIdForUpdate(UUID courierId) {
+        return jpa.findByIdForUpdate(courierId);
+    }
+
+    @Override
     public List<Courier> findAll() {
         return jpa.findAll();
     }

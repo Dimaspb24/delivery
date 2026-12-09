@@ -9,6 +9,8 @@ public interface OrderRepository {
 
     void add(Order order);
 
+    void addIfAbsent(Order order);
+
     void update(Order order);
 
     Optional<Order> findById(UUID orderId);
