@@ -1,0 +1,22 @@
+package microarch.delivery.core.domain.services;
+
+import java.util.List;
+import libs.errs.Error;
+import libs.errs.Result;
+import microarch.delivery.core.domain.model.courier.Courier;
+import microarch.delivery.core.domain.model.order.Order;
+
+public interface OrderDispatchService {
+
+    Result<Courier, Error> dispatch(Order order, List<Courier> couriers);
+
+    final class Errors {
+
+        private Errors() {
+        }
+
+        public static Error noEligibleCourier() {
+            return Error.of("dispatch.no.eligible.courier", "No courier has enough capacity to take the order.");
+        }
+    }
+}
