@@ -25,7 +25,7 @@ public class Order extends Aggregate<UUID> {
 
     @Version
     @Getter(AccessLevel.NONE)
-    private long version;
+    private Long version;
 
     @Embedded
     private Location location;
