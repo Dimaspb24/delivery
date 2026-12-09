@@ -34,7 +34,7 @@ public class Courier extends Aggregate<UUID> {
 
     @Version
     @Getter(AccessLevel.NONE)
-    private long version;
+    private Long version;
 
     private String name;
 
