@@ -18,7 +18,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.show-sql=false",
         "spring.jpa.open-in-view=false",
-        "spring.quartz.auto-startup=false"
+        "spring.quartz.auto-startup=false",
+        "spring.kafka.listener.auto-startup=false"
 })
 @Sql(statements = "TRUNCATE TABLE public.assignments, public.couriers, public.orders",
         config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
