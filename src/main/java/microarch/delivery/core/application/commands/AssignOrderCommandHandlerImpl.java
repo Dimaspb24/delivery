@@ -27,11 +27,13 @@ public class AssignOrderCommandHandlerImpl implements AssignOrderCommandHandler 
         }
 
         var order = orderResult.get();
-        var result = dispatchService.dispatch(order, couriers.findAll());
-        if (result.isSuccess()) {
-            orders.update(order);
-            couriers.update(result.getValue());
-        }
-        return result;
+        return dispatchService.dispatch(order, couriers.findAll())
+                .onSuccess(courier -> {
+                    orders.update(order);
+                    couriers.update(courier);
+                })
+                .mapError(error -> error.getCode().equals(OrderDispatchService.Errors.noEligibleCourier().getCode())
+                        ? Errors.noEligibleCourier()
+                        : error);
     }
 }

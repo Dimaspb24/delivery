@@ -80,11 +80,11 @@ public class Courier extends Aggregate<UUID> {
             return false;
         }
 
-        long occupiedLiters = assignments.stream()
+        var occupiedVolumes = assignments.stream()
                 .filter(assignment -> assignment.getStatus() == AssignmentStatus.ASSIGNED)
-                .mapToLong(assignment -> assignment.getVolume().getLiters())
-                .sum();
-        return occupiedLiters + volume.getLiters() <= maxVolume.getLiters();
+                .map(Assignment::getVolume)
+                .toList();
+        return maxVolume.canFit(volume, occupiedVolumes);
     }
 
     public UnitResult<Error> assignOrder(UUID orderId, Volume volume, Location orderLocation) {

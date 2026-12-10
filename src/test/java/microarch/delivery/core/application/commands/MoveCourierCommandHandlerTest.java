@@ -25,7 +25,7 @@ class MoveCourierCommandHandlerTest {
     void movesCourierOneStepAndSavesIt() {
         var destination = Location.mustCreate(2, 1);
         when(couriers.findById(courier.getId())).thenReturn(Optional.of(courier));
-        var command = MoveCourierCommand.create(courier.getId(), destination).getValueOrThrow();
+        var command = MoveCourierCommand.create(courier.getId(), 2, 1).getValueOrThrow();
 
         var result = handler.handle(command);
 
@@ -37,7 +37,7 @@ class MoveCourierCommandHandlerTest {
     @Test
     void rejectsMovingTooFarWithoutSavingCourier() {
         when(couriers.findById(courier.getId())).thenReturn(Optional.of(courier));
-        var command = MoveCourierCommand.create(courier.getId(), Location.mustCreate(2, 2)).getValueOrThrow();
+        var command = MoveCourierCommand.create(courier.getId(), 2, 2).getValueOrThrow();
 
         var result = handler.handle(command);
 
@@ -49,7 +49,7 @@ class MoveCourierCommandHandlerTest {
     @Test
     void returnsNotFoundForMissingCourier() {
         var courierId = UUID.randomUUID();
-        var command = MoveCourierCommand.create(courierId, startingLocation).getValueOrThrow();
+        var command = MoveCourierCommand.create(courierId, 1, 1).getValueOrThrow();
 
         var result = handler.handle(command);
 
