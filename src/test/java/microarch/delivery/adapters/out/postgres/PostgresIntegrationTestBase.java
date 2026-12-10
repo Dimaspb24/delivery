@@ -1,10 +1,12 @@
 package microarch.delivery.adapters.out.postgres;
 
 import microarch.delivery.DeliveryApplication;
+import microarch.delivery.adapters.out.grpc.GeoStubConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.context.jdbc.SqlConfig;
@@ -23,6 +25,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 public abstract class PostgresIntegrationTestBase {
 
     @TestConfiguration(proxyBeanMethods = false)
+    @Import(GeoStubConfiguration.class)
     public static class PostgresConfiguration {
 
         @Bean

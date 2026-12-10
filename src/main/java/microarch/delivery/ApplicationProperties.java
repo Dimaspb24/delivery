@@ -1,5 +1,6 @@
 package microarch.delivery;
 
+import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -28,6 +29,7 @@ public class ApplicationProperties {
         public static class GeoService {
             private String host;
             private int port;
+            private Duration timeout = Duration.ofSeconds(2);
 
             public String getHost() {
                 return host;
@@ -43,6 +45,14 @@ public class ApplicationProperties {
 
             public void setPort(int port) {
                 this.port = port;
+            }
+
+            public Duration getTimeout() {
+                return timeout;
+            }
+
+            public void setTimeout(Duration timeout) {
+                this.timeout = timeout;
             }
         }
     }

@@ -10,6 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -35,6 +36,7 @@ class DeliveryArchitectureTest {
     private static final String HTTP_ADAPTER = "microarch.delivery.adapters.in.http..";
     private static final String QUARTZ_ADAPTER = "microarch.delivery.adapters.in.quartz..";
     private static final String POSTGRES_ADAPTER = "microarch.delivery.adapters.out.postgres..";
+    private static final String GRPC_ADAPTER = "microarch.delivery.adapters.out.grpc..";
     private static final String CONFIG = "microarch.delivery.config..";
     private static final String DDD = DDD_PACKAGE + "..";
     private static final String ERRORS = ERRORS_PACKAGE + "..";
@@ -48,10 +50,11 @@ class DeliveryArchitectureTest {
 
     @Test
     void dependenciesFollowOnionArchitecture() {
-        var compositionRoot = resideInAPackage(CONFIG).or(describe(
-                "application properties", type -> type.getName().equals("microarch.delivery.ApplicationProperties")
-                        || type.getName().startsWith("microarch.delivery.ApplicationProperties$")))
-                .or(equivalentTo(DeliveryApplication.class));
+        var applicationProperties = describe(
+                "application properties", (JavaClass type) -> type.getName().equals("microarch.delivery.ApplicationProperties")
+                        || type.getName().startsWith("microarch.delivery.ApplicationProperties$"));
+        var bootstrap = resideInAPackage(CONFIG).or(equivalentTo(DeliveryApplication.class));
+        var compositionRoot = bootstrap.or(applicationProperties);
         var exceptionHandler = equivalentTo(GlobalExceptionHandler.class);
         var eventPublisher = equivalentTo(DefaultDomainEventPublisher.class);
         var adapters = resideInAPackage(ADAPTERS).or(exceptionHandler).or(eventPublisher);
@@ -63,6 +66,7 @@ class DeliveryArchitectureTest {
                 .adapter("HTTP", resideInAPackage(HTTP_ADAPTER).or(exceptionHandler))
                 .adapter("Quartz", QUARTZ_ADAPTER)
                 .adapter("PostgreSQL", POSTGRES_ADAPTER)
+                .adapter("Geo gRPC", GRPC_ADAPTER)
                 .adapter("Spring events", eventPublisher)
                 .ignoreDependency(compositionRoot, describe("any class", type -> true))
                 .ensureAllClassesAreContainedInArchitectureIgnoring(
@@ -73,9 +77,13 @@ class DeliveryArchitectureTest {
                 .should().dependOnClassesThat().resideInAPackage(DOMAIN)
                 .check(PRODUCTION);
 
-        noClasses().that(resideInAPackage(DOMAIN).or(resideInAPackage(APPLICATION))
-                .or(resideInAPackage(PORTS)).or(adapters))
+        var grpcAdapter = resideInAPackage(GRPC_ADAPTER);
+        noClasses().that(resideInAnyPackage(DOMAIN, APPLICATION, PORTS).or(adapters.and(not(grpcAdapter))))
                 .should().dependOnClassesThat(compositionRoot)
+                .check(PRODUCTION);
+
+        noClasses().that(grpcAdapter)
+                .should().dependOnClassesThat(bootstrap)
                 .check(PRODUCTION);
     }
 

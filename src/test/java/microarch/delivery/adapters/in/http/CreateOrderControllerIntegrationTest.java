@@ -1,15 +1,23 @@
 package microarch.delivery.adapters.in.http;
 
+import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.INVALID_LOCATION_STREET;
+import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.KNOWN_STREET;
+import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.MISSING_LOCATION_STREET;
+import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.UNAVAILABLE_STREET;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.UUID;
+import libs.errs.GeneralErrors;
+import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.ports.OrderRepository;
 import microarch.delivery.testclient.api.CreateOrderApi;
 import microarch.delivery.testclient.model.Address;
 import microarch.delivery.testclient.model.Error;
 import microarch.delivery.testclient.model.NewOrder;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,11 +35,11 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
     @Test
     void createsAZeroVolumeOrderAndReturnsTheSameIdOnRetry() {
         var orderId = UUID.randomUUID();
-        var address = new Address().country("RU").city("Moscow").street("Lesnaya").house("1").apartment("2");
+        var address = address(KNOWN_STREET);
         var request = new NewOrder().id(orderId).address(address).volume(0);
 
         var created = client.createOrderWithHttpInfo(request).block(REQUEST_TIMEOUT);
-        var repeated = client.createOrderWithHttpInfo(request.volume(3)).block(REQUEST_TIMEOUT);
+        var repeated = client.createOrderWithHttpInfo(request.address(address(UNAVAILABLE_STREET)).volume(3)).block(REQUEST_TIMEOUT);
 
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(created.getBody()).isNotNull().satisfies(body -> assertThat(body.getOrderId()).isEqualTo(orderId));
@@ -39,6 +47,7 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
         assertThat(repeated.getBody()).isEqualTo(created.getBody());
         assertThat(orders.findById(orderId)).hasValueSatisfying(order -> {
             assertThat(order.getVolume().getLiters()).isZero();
+            assertThat(order.getLocation()).isEqualTo(Location.mustCreate(6, 6));
         });
     }
 
@@ -82,5 +91,37 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
                     });
                 });
         assertThat(orders.findById(orderId)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {UNAVAILABLE_STREET, MISSING_LOCATION_STREET})
+    void returnsInternalServerErrorForTechnicalGeoFailure(String street) {
+        assertGeoFailureWithoutPersistingOrder(street, HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервиса");
+    }
+
+    @Test
+    void returnsSpecificLocationErrorForOutOfBoundsCoordinates() {
+        var error = GeneralErrors.valueIsOutOfRange("x", 11, 1, 10);
+        assertGeoFailureWithoutPersistingOrder(INVALID_LOCATION_STREET, HttpStatus.CONFLICT, error.getMessage());
+    }
+
+    private void assertGeoFailureWithoutPersistingOrder(String street, HttpStatus status, String expectedMessage) {
+        var orderId = UUID.randomUUID();
+        var request = new NewOrder().id(orderId).address(address(street)).volume(5);
+
+        assertThatExceptionOfType(WebClientResponseException.class)
+                .isThrownBy(() -> client.createOrder(request).block(REQUEST_TIMEOUT))
+                .satisfies(failure -> {
+                    assertThat(failure.getStatusCode()).isEqualTo(status);
+                    assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
+                        assertThat(error.getCode()).isEqualTo(status.value());
+                        assertThat(error.getMessage()).isEqualTo(expectedMessage);
+                    });
+                });
+        assertThat(orders.findById(orderId)).isEmpty();
+    }
+
+    private Address address(String street) {
+        return new Address().country("RU").city("Moscow").street(street).house("1").apartment("2");
     }
 }
