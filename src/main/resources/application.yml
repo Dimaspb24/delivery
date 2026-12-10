@@ -38,8 +38,9 @@ app:
       interval: ${ASSIGN_ORDERS_INTERVAL:1s}
   grpc:
     geo-service:
-      host: ${GEO_SERVICE_GRPC_HOST:0.0.0.0}
+      host: ${GEO_SERVICE_GRPC_HOST:localhost}
       port: ${GEO_SERVICE_GRPC_PORT:5004}
+      timeout: ${GEO_SERVICE_GRPC_TIMEOUT:2s}
   kafka:
     basket-events-topic: ${KAFKA_BASKET_EVENTS_TOPIC:basket.events}
     order-events-topic: ${KAFKA_ORDER_EVENTS_TOPIC:order.events}
