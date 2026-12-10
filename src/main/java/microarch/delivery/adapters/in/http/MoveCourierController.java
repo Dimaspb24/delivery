@@ -21,10 +21,8 @@ public class MoveCourierController implements MoveCourierApi {
 
     @Override
     public ResponseEntity<Void> moveCourier(UUID courierId, Location request) {
-        var location = valueOrThrow(
-                microarch.delivery.core.domain.model.Location.create(request.getX(), request.getY()),
+        var command = valueOrThrow(MoveCourierCommand.create(courierId, request.getX(), request.getY()),
                 HttpStatus.BAD_REQUEST);
-        var command = valueOrThrow(MoveCourierCommand.create(courierId, location), HttpStatus.BAD_REQUEST);
         ensureSuccess(handler.handle(command), HttpStatus.CONFLICT);
         return ResponseEntity.ok().build();
     }

@@ -1,11 +1,14 @@
 package microarch.delivery.adapters.in.http;
 
+import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.INVALID_LOCATION_STREET;
 import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.KNOWN_STREET;
+import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.MISSING_LOCATION_STREET;
 import static microarch.delivery.adapters.out.grpc.GeoStubConfiguration.UNAVAILABLE_STREET;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import java.util.UUID;
+import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.ports.OrderRepository;
 import microarch.delivery.testclient.api.CreateOrderApi;
@@ -14,7 +17,7 @@ import microarch.delivery.testclient.model.Error;
 import microarch.delivery.testclient.model.NewOrder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -91,20 +94,27 @@ class CreateOrderControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
     }
 
     @ParameterizedTest
-    @CsvSource({
-        "Unavailable, Сервис Geo недоступен или не ответил вовремя",
-        "Missing location, Сервис Geo вернул некорректную точку доставки"
-    })
-    void returnsConflictForGeoFailureWithoutPersistingOrder(String street, String expectedMessage) {
+    @ValueSource(strings = {UNAVAILABLE_STREET, MISSING_LOCATION_STREET})
+    void returnsInternalServerErrorForTechnicalGeoFailure(String street) {
+        assertGeoFailureWithoutPersistingOrder(street, HttpStatus.INTERNAL_SERVER_ERROR, "Внутренняя ошибка сервиса");
+    }
+
+    @Test
+    void returnsSpecificLocationErrorForOutOfBoundsCoordinates() {
+        var error = GeneralErrors.valueIsOutOfRange("x", 11, 1, 10);
+        assertGeoFailureWithoutPersistingOrder(INVALID_LOCATION_STREET, HttpStatus.CONFLICT, error.getMessage());
+    }
+
+    private void assertGeoFailureWithoutPersistingOrder(String street, HttpStatus status, String expectedMessage) {
         var orderId = UUID.randomUUID();
         var request = new NewOrder().id(orderId).address(address(street)).volume(5);
 
         assertThatExceptionOfType(WebClientResponseException.class)
                 .isThrownBy(() -> client.createOrder(request).block(REQUEST_TIMEOUT))
                 .satisfies(failure -> {
-                    assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    assertThat(failure.getStatusCode()).isEqualTo(status);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
-                        assertThat(error.getCode()).isEqualTo(409);
+                        assertThat(error.getCode()).isEqualTo(status.value());
                         assertThat(error.getMessage()).isEqualTo(expectedMessage);
                     });
                 });

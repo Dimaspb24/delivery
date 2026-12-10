@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Optional;
 import java.util.UUID;
+import libs.errs.GeneralErrors;
 import libs.errs.Result;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.order.Order;
@@ -61,14 +62,15 @@ class CreateOrderCommandHandlerTest {
     }
 
     @Test
-    void propagatesGeoFailureWithoutSavingOrder() {
+    void propagatesLocationValidationErrorWithoutSavingOrder() {
         var command = CreateOrderCommand.create(UUID.randomUUID(), "Spain", "Madrid", "Calle Mayor", "10", "2", 5)
                 .getValueOrThrow();
-        when(geo.getLocation(command.getAddress())).thenReturn(Result.failure(GeoClient.Errors.unavailable()));
+        var error = GeneralErrors.valueIsOutOfRange("x", 11, 1, 10);
+        when(geo.getLocation(command.getAddress())).thenReturn(Result.failure(error));
 
         var result = handler.handle(command);
 
-        assertThat(result.getError()).isEqualTo(GeoClient.Errors.unavailable());
+        assertThat(result.getError()).isEqualTo(error);
         verify(orders, never()).addIfAbsent(any());
     }
 }

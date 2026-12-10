@@ -24,17 +24,17 @@ class MoveCourierControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
     private CourierRepository couriers;
 
     @Test
-    void movesCourierToZeroCoordinateThroughGeneratedClient() {
+    void movesCourierOneStepThroughGeneratedClient() {
         var origin = microarch.delivery.core.domain.model.Location.mustCreate(1, 1);
         var courier = Courier.create("Anna", origin).getValueOrThrow();
         couriers.add(courier);
 
-        var response = client.moveCourierWithHttpInfo(courier.getId(), new Location().x(0).y(1)).block(REQUEST_TIMEOUT);
+        var response = client.moveCourierWithHttpInfo(courier.getId(), new Location().x(2).y(1)).block(REQUEST_TIMEOUT);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNull();
         assertThat(couriers.findById(courier.getId())).hasValueSatisfying(saved ->
-                assertThat(saved.getLocation()).isEqualTo(microarch.delivery.core.domain.model.Location.mustCreate(0, 1)));
+                assertThat(saved.getLocation()).isEqualTo(microarch.delivery.core.domain.model.Location.mustCreate(2, 1)));
     }
 
     @Test
@@ -43,7 +43,7 @@ class MoveCourierControllerIntegrationTest extends DeliveryHttpIntegrationTestBa
         var expected = GeneralErrors.notFound("courier", courierId);
 
         assertThatExceptionOfType(WebClientResponseException.class)
-                .isThrownBy(() -> client.moveCourier(courierId, new Location().x(0).y(1)).block(REQUEST_TIMEOUT))
+                .isThrownBy(() -> client.moveCourier(courierId, new Location().x(2).y(1)).block(REQUEST_TIMEOUT))
                 .satisfies(failure -> {
                     assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
                     assertThat(failure.getResponseBodyAs(Error.class)).isNotNull().satisfies(error -> {
