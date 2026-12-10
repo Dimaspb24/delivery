@@ -19,7 +19,7 @@ public class GeoStubConfiguration {
     public static final String KNOWN_STREET = "Серверная";
     public static final String UNAVAILABLE_STREET = "Unavailable";
     public static final String MISSING_LOCATION_STREET = "Missing location";
-    static final String INVALID_LOCATION_STREET = "Invalid location";
+    public static final String INVALID_LOCATION_STREET = "Invalid location";
     static final String ZERO_LOCATION_STREET = "Zero location";
 
     @Bean(destroyMethod = "shutdownNow")
@@ -30,7 +30,7 @@ public class GeoStubConfiguration {
                 switch (request.getStreet()) {
                     case KNOWN_STREET -> reply(observer, 6, 6);
                     case ZERO_LOCATION_STREET -> reply(observer, 0, 0);
-                    case INVALID_LOCATION_STREET -> reply(observer, -1, 4);
+                    case INVALID_LOCATION_STREET -> reply(observer, 11, 6);
                     case MISSING_LOCATION_STREET -> {
                         observer.onNext(GetGeolocationReply.getDefaultInstance());
                         observer.onCompleted();

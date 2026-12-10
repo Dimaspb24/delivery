@@ -18,15 +18,13 @@ class LocationTest {
     @ParameterizedTest
     @CsvSource(useHeadersInDisplayName = true, textBlock = """
             x, y
-            0, 0
             1, 1
             1, 10
             10, 1
             10, 10
             4, 9
-            2147483647, 11
             """)
-    void createsLocationWithNonNegativeCoordinates(int x, int y) {
+    void createsLocationWithinMapBounds(int x, int y) {
         var result = Location.create(x, y);
 
         assertThat(result.isSuccess()).isTrue();
@@ -35,21 +33,19 @@ class LocationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {-1, Integer.MIN_VALUE})
-    void rejectsNegativeX(int x) {
+    @ValueSource(ints = {0, 11, Integer.MIN_VALUE, Integer.MAX_VALUE})
+    void rejectsXOutsideBoard(int x) {
         var result = Location.create(x, 5);
 
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterOrEqual("x", x, 0));
+        assertThat(result.getError()).isEqualTo(GeneralErrors.valueIsOutOfRange("x", x, 1, 10));
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {-1, Integer.MIN_VALUE})
-    void rejectsNegativeY(int y) {
+    @ValueSource(ints = {0, 11, Integer.MIN_VALUE, Integer.MAX_VALUE})
+    void rejectsYOutsideBoard(int y) {
         var result = Location.create(5, y);
 
-        assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterOrEqual("y", y, 0));
+        assertThat(result.getError()).isEqualTo(GeneralErrors.valueIsOutOfRange("y", y, 1, 10));
     }
 
     @Test
@@ -92,8 +88,6 @@ class LocationTest {
                 Arguments.of("Same cell", courier, Location.mustCreate(4, 9), 0),
                 Arguments.of("Horizontal neighbor", courier, Location.mustCreate(5, 9), 1),
                 Arguments.of("Vertical neighbor", courier, Location.mustCreate(4, 8), 1),
-                Arguments.of("Opposite corners", Location.mustCreate(1, 1), Location.mustCreate(10, 10), 18),
-                Arguments.of("Distance exceeds int range", Location.mustCreate(0, 0),
-                        Location.mustCreate(Integer.MAX_VALUE, Integer.MAX_VALUE), 2L * Integer.MAX_VALUE));
+                Arguments.of("Opposite corners", Location.mustCreate(1, 1), Location.mustCreate(10, 10), 18));
     }
 }

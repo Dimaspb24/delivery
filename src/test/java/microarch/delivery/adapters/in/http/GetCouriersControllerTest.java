@@ -23,12 +23,12 @@ class GetCouriersControllerTest {
     @Test
     void mapsTheQueryResultToTheHttpResponse() {
         var courierId = UUID.randomUUID();
-        when(handler.handle()).thenReturn(List.of(new CourierDto(courierId, "Anna", new LocationDto(0, 1))));
+        when(handler.handle()).thenReturn(List.of(new CourierDto(courierId, "Anna", new LocationDto(1, 1))));
 
         var response = controller.getCouriers();
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactly(
-                new Courier(courierId, "Anna", new Location(0, 1)));
+                new Courier(courierId, "Anna", new Location(1, 1)));
     }
 }
