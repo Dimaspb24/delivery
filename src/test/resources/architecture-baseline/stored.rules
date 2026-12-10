@@ -1,0 +1,4 @@
+#
+#Thu Dec 10 16:02:12 CET 2026
+Delivery\ adapters\ do\ not\ depend\ directly\ on\ the\ domain=1383125f-6377-4fd2-8958-0215e24bf85b
+Domain\ and\ shared\ types\ only\ depend\ on\ domain\ types,\ shared\ types,\ and\ the\ JDK=c0a83cf6-4544-49f2-8e37-29ad7c7da7fd
