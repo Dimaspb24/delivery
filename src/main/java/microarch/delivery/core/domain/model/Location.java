@@ -4,7 +4,7 @@ import jakarta.persistence.Embeddable;
 import java.util.List;
 import libs.ddd.ValueObject;
 import libs.errs.Error;
-import libs.errs.GeneralErrors;
+import libs.errs.Guard;
 import libs.errs.Result;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -15,7 +15,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Location extends ValueObject<Location> {
 
-    private static final int MIN_COORDINATE = 0;
+    private static final int MIN_COORDINATE = 1;
+    private static final int MAX_COORDINATE = 10;
 
     private final int x;
     private final int y;
@@ -25,11 +26,10 @@ public final class Location extends ValueObject<Location> {
     }
 
     public static Result<Location, Error> create(int x, int y) {
-        if (x < MIN_COORDINATE) {
-            return Result.failure(GeneralErrors.valueMustBeGreaterOrEqual("x", x, MIN_COORDINATE));
-        }
-        if (y < MIN_COORDINATE) {
-            return Result.failure(GeneralErrors.valueMustBeGreaterOrEqual("y", y, MIN_COORDINATE));
+        var error = Guard.combine(Guard.againstOutOfRange(x, MIN_COORDINATE, MAX_COORDINATE, "x"),
+                Guard.againstOutOfRange(y, MIN_COORDINATE, MAX_COORDINATE, "y"));
+        if (error != null) {
+            return Result.failure(error);
         }
 
         return Result.success(new Location(x, y));
