@@ -14,13 +14,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE,
         classes = {DeliveryApplication.class, PostgresIntegrationTestBase.PostgresConfiguration.class})
-@TestPropertySource(properties = {
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.show-sql=false",
-        "spring.jpa.open-in-view=false",
-        "spring.quartz.auto-startup=false",
-        "spring.kafka.listener.auto-startup=false"
-})
+@TestPropertySource("classpath:delivery-integration.properties")
 @Sql(statements = "TRUNCATE TABLE public.assignments, public.couriers, public.orders",
         config = @SqlConfig(transactionMode = SqlConfig.TransactionMode.ISOLATED))
 public abstract class PostgresIntegrationTestBase {
