@@ -35,6 +35,14 @@ public final class Volume extends ValueObject<Volume> {
         return create(liters).getValueOrThrow();
     }
 
+    public boolean canFit(Volume additionalVolume, List<Volume> occupiedVolumes) {
+        long totalLiters = additionalVolume.liters;
+        for (Volume occupiedVolume : occupiedVolumes) {
+            totalLiters += occupiedVolume.liters;
+        }
+        return totalLiters <= liters;
+    }
+
     @Override
     protected Iterable<Object> equalityComponents() {
         return List.of(liters);
