@@ -16,5 +16,9 @@ public interface AssignOrderCommandHandler {
         public static Error noCreatedOrder() {
             return Error.of("dispatch.no.created.order", "No created order is available for dispatch.");
         }
+
+        public static Error noEligibleCourier() {
+            return Error.of("dispatch.assignment.no.eligible.courier", "No courier has enough capacity to take the order.");
+        }
     }
 }

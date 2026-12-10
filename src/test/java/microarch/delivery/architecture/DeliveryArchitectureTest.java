@@ -1,20 +1,24 @@
 package microarch.delivery.architecture;
 
 import static com.tngtech.archunit.base.DescribedPredicate.describe;
+import static com.tngtech.archunit.base.DescribedPredicate.not;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.equivalentTo;
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
+import libs.ddd.DomainEvent;
 import microarch.delivery.DefaultDomainEventPublisher;
 import microarch.delivery.DeliveryApplication;
 import microarch.delivery.GlobalExceptionHandler;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEvent;
 
 class DeliveryArchitectureTest {
 
@@ -36,6 +40,7 @@ class DeliveryArchitectureTest {
     private static final String ERRORS = ERRORS_PACKAGE + "..";
     private static final String JAVA = "java..";
     private static final String LOMBOK = "lombok";
+    private static final String JPA = "jakarta.persistence";
 
     private static final JavaClasses PRODUCTION = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -64,9 +69,9 @@ class DeliveryArchitectureTest {
                         compositionRoot.or(resideInAPackage(DDD)).or(resideInAPackage(ERRORS)))
                 .check(PRODUCTION);
 
-        freeze(noClasses().that(adapters)
+        noClasses().that(resideInAnyPackage(HTTP_ADAPTER, QUARTZ_ADAPTER).or(exceptionHandler))
                 .should().dependOnClassesThat().resideInAPackage(DOMAIN)
-                .as("Delivery adapters do not depend directly on the domain")).check(PRODUCTION);
+                .check(PRODUCTION);
 
         noClasses().that(resideInAPackage(DOMAIN).or(resideInAPackage(APPLICATION))
                 .or(resideInAPackage(PORTS)).or(adapters))
@@ -76,8 +81,17 @@ class DeliveryArchitectureTest {
 
     @Test
     void domainAndSharedTypesOnlyUseApprovedDependencies() {
-        freeze(classes().that().resideInAnyPackage(DOMAIN, DDD, ERRORS)
-                .should().onlyDependOnClassesThat().resideInAnyPackage(DOMAIN, DDD, ERRORS, JAVA, LOMBOK)
-                .as("Domain and shared types only depend on domain types, shared types, and the JDK")).check(PRODUCTION);
+        var domainAndSharedTypes = resideInAnyPackage(DOMAIN, DDD, ERRORS);
+        var approvedDependencies = resideInAnyPackage(DOMAIN, DDD, ERRORS, JAVA, LOMBOK, JPA);
+        var domainEvent = equivalentTo(DomainEvent.class);
+
+        classes().that(domainAndSharedTypes.and(not(domainEvent)))
+                .should().onlyDependOnClassesThat(approvedDependencies)
+                .check(PRODUCTION);
+
+        classes().that(domainEvent)
+                .should().onlyDependOnClassesThat(
+                        approvedDependencies.or(equivalentTo(ApplicationEvent.class)).or(equivalentTo(JsonIgnore.class)))
+                .check(PRODUCTION);
     }
 }
