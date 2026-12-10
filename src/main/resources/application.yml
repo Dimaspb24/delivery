@@ -36,6 +36,8 @@ app:
   jobs:
     assign-orders:
       interval: ${ASSIGN_ORDERS_INTERVAL:1s}
+    publish-order-outbox:
+      cron: "${ORDER_OUTBOX_CRON:*/1 * * * * *}"
   grpc:
     geo-service:
       host: ${GEO_SERVICE_GRPC_HOST:localhost}

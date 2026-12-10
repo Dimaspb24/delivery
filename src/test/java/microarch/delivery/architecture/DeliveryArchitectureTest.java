@@ -10,14 +10,18 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.onionArchitecture;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.uuid.Generators;
+import com.fasterxml.uuid.impl.TimeBasedEpochRandomGenerator;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import libs.ddd.DomainEvent;
-import microarch.delivery.DefaultDomainEventPublisher;
 import microarch.delivery.DeliveryApplication;
 import microarch.delivery.GlobalExceptionHandler;
+import microarch.delivery.adapters.out.kafka.KafkaDomainEventProducer;
+import microarch.delivery.core.domain.model.order.events.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderCompletedDomainEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEvent;
 
@@ -58,8 +62,7 @@ class DeliveryArchitectureTest {
         var bootstrap = resideInAPackage(CONFIG).or(equivalentTo(DeliveryApplication.class));
         var compositionRoot = bootstrap.or(applicationProperties);
         var exceptionHandler = equivalentTo(GlobalExceptionHandler.class);
-        var eventPublisher = equivalentTo(DefaultDomainEventPublisher.class);
-        var adapters = resideInAPackage(ADAPTERS).or(exceptionHandler).or(eventPublisher);
+        var adapters = resideInAPackage(ADAPTERS).or(exceptionHandler);
 
         onionArchitecture()
                 .domainModels(DOMAIN_MODELS)
@@ -71,15 +74,20 @@ class DeliveryArchitectureTest {
                 .adapter("Quartz", QUARTZ_ADAPTER)
                 .adapter("PostgreSQL", POSTGRES_ADAPTER)
                 .adapter("Geo gRPC", GRPC_ADAPTER)
-                .adapter("Spring events", eventPublisher)
                 .ignoreDependency(compositionRoot, describe("any class", type -> true))
                 .ensureAllClassesAreContainedInArchitectureIgnoring(
                         compositionRoot.or(resideInAPackage(DDD)).or(resideInAPackage(ERRORS)))
                 .check(PRODUCTION);
 
+        var domainEventProducer = equivalentTo(KafkaDomainEventProducer.class);
         noClasses().that(resideInAnyPackage(HTTP_ADAPTER, KAFKA_ADAPTER, KAFKA_PRODUCER, QUARTZ_ADAPTER)
-                .or(exceptionHandler))
+                .or(exceptionHandler).and(not(domainEventProducer)))
                 .should().dependOnClassesThat().resideInAPackage(DOMAIN)
+                .check(PRODUCTION);
+
+        var orderEvents = equivalentTo(OrderAssignedDomainEvent.class).or(equivalentTo(OrderCompletedDomainEvent.class));
+        noClasses().that(domainEventProducer)
+                .should().dependOnClassesThat(resideInAPackage(DOMAIN).and(not(orderEvents)))
                 .check(PRODUCTION);
 
         var grpcAdapter = resideInAPackage(GRPC_ADAPTER);
@@ -104,7 +112,8 @@ class DeliveryArchitectureTest {
 
         classes().that(domainEvent)
                 .should().onlyDependOnClassesThat(
-                        approvedDependencies.or(equivalentTo(ApplicationEvent.class)).or(equivalentTo(JsonIgnore.class)))
+                        approvedDependencies.or(equivalentTo(ApplicationEvent.class)).or(equivalentTo(JsonIgnore.class))
+                                .or(equivalentTo(Generators.class)).or(equivalentTo(TimeBasedEpochRandomGenerator.class)))
                 .check(PRODUCTION);
     }
 }

@@ -1,11 +1,15 @@
 package microarch.delivery.adapters.out.kafka;
 
+import com.google.protobuf.Message;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import microarch.delivery.core.ports.OrderEventPublisher;
-import microarch.delivery.core.ports.OrderIntegrationEvent;
+import libs.ddd.DomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderCompletedDomainEvent;
+import microarch.delivery.core.ports.DomainEventProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -14,26 +18,32 @@ import queues.order.events.OrderEventsProto.OrderAssignedIntegrationEvent;
 import queues.order.events.OrderEventsProto.OrderCompletedIntegrationEvent;
 
 @Component
-public class KafkaOrderEventPublisher implements OrderEventPublisher {
+public class KafkaDomainEventProducer implements DomainEventProducer {
 
     private final KafkaTemplate<String, byte[]> kafka;
     private final String topic;
 
-    public KafkaOrderEventPublisher(KafkaTemplate<String, byte[]> kafka,
+    public KafkaDomainEventProducer(KafkaTemplate<String, byte[]> kafka,
             @Value("${app.kafka.order-events-topic}") String topic) {
         this.kafka = kafka;
         this.topic = topic;
     }
 
     @Override
-    public void publish(OrderIntegrationEvent event) {
-        var orderId = event.orderId().toString();
-        var message = switch (event.type()) {
-            case ASSIGNED -> OrderAssignedIntegrationEvent.newBuilder().setOrderId(orderId).build();
-            case COMPLETED -> OrderCompletedIntegrationEvent.newBuilder().setOrderId(orderId).build();
-        };
-        var record = new ProducerRecord<>(topic, orderId, message.toByteArray());
+    public void produce(DomainEvent event) {
+        switch (event) {
+            case OrderAssignedDomainEvent assigned -> send(event.getEventId(), assigned.getOrderId(),
+                    OrderAssignedIntegrationEvent.newBuilder().setOrderId(assigned.getOrderId().toString()).build());
+            case OrderCompletedDomainEvent completed -> send(event.getEventId(), completed.getOrderId(),
+                    OrderCompletedIntegrationEvent.newBuilder().setOrderId(completed.getOrderId().toString()).build());
+            default -> throw new IllegalArgumentException("Unsupported domain event " + event.getClass().getName());
+        }
+    }
+
+    private void send(UUID eventId, UUID orderId, Message message) {
+        var record = new ProducerRecord<>(topic, orderId.toString(), message.toByteArray());
         record.headers().add("event-type", message.getDescriptorForType().getName().getBytes(StandardCharsets.UTF_8));
+        record.headers().add("event-id", eventId.toString().getBytes(StandardCharsets.UTF_8));
 
         try {
             kafka.send(record).get(10, TimeUnit.SECONDS);
