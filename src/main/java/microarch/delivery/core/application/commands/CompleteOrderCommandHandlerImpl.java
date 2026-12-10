@@ -1,5 +1,7 @@
 package microarch.delivery.core.application.commands;
 
+import java.util.List;
+import libs.ddd.DomainEventPublisher;
 import libs.errs.Error;
 import libs.errs.GeneralErrors;
 import libs.errs.UnitResult;
@@ -14,12 +16,14 @@ public class CompleteOrderCommandHandlerImpl implements CompleteOrderCommandHand
     private final CourierRepository couriers;
     private final OrderRepository orders;
     private final TransactionTemplate transactions;
+    private final DomainEventPublisher events;
 
     public CompleteOrderCommandHandlerImpl(CourierRepository couriers, OrderRepository orders,
-            TransactionTemplate transactions) {
+            TransactionTemplate transactions, DomainEventPublisher events) {
         this.couriers = couriers;
         this.orders = orders;
         this.transactions = transactions;
+        this.events = events;
     }
 
     @Override
@@ -50,6 +54,7 @@ public class CompleteOrderCommandHandlerImpl implements CompleteOrderCommandHand
 
             couriers.update(courier);
             orders.update(order);
+            events.publish(List.of(order));
             return UnitResult.success();
         });
     }

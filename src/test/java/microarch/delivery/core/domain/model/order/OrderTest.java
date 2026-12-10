@@ -7,6 +7,8 @@ import java.util.stream.Stream;
 import libs.errs.GeneralErrors;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
+import microarch.delivery.core.domain.model.order.events.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderCompletedDomainEvent;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -28,6 +30,7 @@ class OrderTest {
         assertThat(order.getLocation()).isEqualTo(DESTINATION);
         assertThat(order.getVolume()).isEqualTo(VOLUME);
         assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
+        assertThat(order.getDomainEvents()).isEmpty();
     }
 
     @ParameterizedTest(name = "{0} is required")
@@ -54,10 +57,18 @@ class OrderTest {
         var assignment = order.assign();
         assertThat(assignment.isSuccess()).isTrue();
         assertThat(order.getStatus()).isEqualTo(Order.Status.ASSIGNED);
+        assertThat(order.getDomainEvents()).singleElement()
+                .isInstanceOfSatisfying(OrderAssignedDomainEvent.class,
+                        assigned -> assertThat(assigned.getOrderId()).isEqualTo(BASKET_ID));
 
         var completion = order.complete();
         assertThat(completion.isSuccess()).isTrue();
         assertThat(order.getStatus()).isEqualTo(Order.Status.COMPLETED);
+        assertThat(order.getDomainEvents()).hasSize(2).satisfiesExactly(
+                event -> assertThat(event).isInstanceOfSatisfying(OrderAssignedDomainEvent.class,
+                        assigned -> assertThat(assigned.getOrderId()).isEqualTo(BASKET_ID)),
+                event -> assertThat(event).isInstanceOfSatisfying(OrderCompletedDomainEvent.class,
+                        completed -> assertThat(completed.getOrderId()).isEqualTo(BASKET_ID)));
     }
 
     @Test
@@ -69,18 +80,21 @@ class OrderTest {
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError()).isEqualTo(Order.Errors.notAssigned());
         assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
+        assertThat(order.getDomainEvents()).isEmpty();
     }
 
     @Test
     void rejectsAssigningAlreadyAssignedOrder() {
         var order = createOrder();
         order.assign().getOrElseThrow();
+        var existingEvents = order.getDomainEvents();
 
         var result = order.assign();
 
         assertThat(result.isFailure()).isTrue();
         assertThat(result.getError()).isEqualTo(Order.Errors.notCreated());
         assertThat(order.getStatus()).isEqualTo(Order.Status.ASSIGNED);
+        assertThat(order.getDomainEvents()).containsExactlyElementsOf(existingEvents);
     }
 
     @Test
@@ -88,9 +102,12 @@ class OrderTest {
         var order = createOrder();
         order.assign().getOrElseThrow();
         order.complete().getOrElseThrow();
+        var existingEvents = order.getDomainEvents();
 
         assertThat(order.assign().isFailure()).isTrue();
+        assertThat(order.getDomainEvents()).containsExactlyElementsOf(existingEvents);
         assertThat(order.complete().isFailure()).isTrue();
+        assertThat(order.getDomainEvents()).containsExactlyElementsOf(existingEvents);
         assertThat(order.getStatus()).isEqualTo(Order.Status.COMPLETED);
     }
 

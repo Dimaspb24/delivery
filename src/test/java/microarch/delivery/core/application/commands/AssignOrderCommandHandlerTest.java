@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import java.util.Optional;
+import libs.ddd.DomainEventPublisher;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.domain.services.OrderDispatchServiceImpl;
 import microarch.delivery.core.ports.CourierRepository;
@@ -22,7 +23,8 @@ class AssignOrderCommandHandlerTest {
     private final OrderRepository orders = mock(OrderRepository.class);
     private final CourierRepository couriers = mock(CourierRepository.class);
     private final AssignOrderCommandHandler handler =
-            new AssignOrderCommandHandlerImpl(orders, couriers, new OrderDispatchServiceImpl());
+            new AssignOrderCommandHandlerImpl(orders, couriers, new OrderDispatchServiceImpl(),
+                    mock(DomainEventPublisher.class));
 
     @Test
     void returnsErrorWithoutLoadingCouriersWhenThereIsNoCreatedOrder() {
