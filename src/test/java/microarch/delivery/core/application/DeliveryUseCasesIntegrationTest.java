@@ -102,6 +102,7 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
     }
 
     private void moveTo(UUID courierId, Location location) {
-        moveCourier.handle(MoveCourierCommand.create(courierId, location).getValueOrThrow()).getOrElseThrow();
+        var command = MoveCourierCommand.create(courierId, location.getX(), location.getY()).getValueOrThrow();
+        moveCourier.handle(command).getOrElseThrow();
     }
 }

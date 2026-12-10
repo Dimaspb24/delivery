@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.UUID;
@@ -36,6 +37,18 @@ class MoveCourierControllerTest {
         assertThat(command.getValue().getCourierId()).isEqualTo(courierId);
         assertThat(command.getValue().getLocation())
                 .isEqualTo(microarch.delivery.core.domain.model.Location.mustCreate(0, 1));
+    }
+
+    @Test
+    void rejectsNegativeCoordinatesBeforeCallingTheHandler() {
+        var courierId = UUID.randomUUID();
+        var error = GeneralErrors.valueMustBeGreaterOrEqual("x", -1, 0);
+
+        assertThatExceptionOfType(HttpRequestException.class)
+                .isThrownBy(() -> controller.moveCourier(courierId, new Location(-1, 1)))
+                .withMessage(error.getMessage())
+                .satisfies(failure -> assertThat(failure.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST));
+        verifyNoInteractions(handler);
     }
 
     @Test
