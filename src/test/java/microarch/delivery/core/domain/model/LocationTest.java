@@ -18,13 +18,15 @@ class LocationTest {
     @ParameterizedTest
     @CsvSource(useHeadersInDisplayName = true, textBlock = """
             x, y
+            0, 0
             1, 1
             1, 10
             10, 1
             10, 10
             4, 9
+            2147483647, 11
             """)
-    void createsLocationWithinBoard(int x, int y) {
+    void createsLocationWithNonNegativeCoordinates(int x, int y) {
         var result = Location.create(x, y);
 
         assertThat(result.isSuccess()).isTrue();
@@ -33,26 +35,26 @@ class LocationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 11})
-    void rejectsXOutsideBoard(int x) {
+    @ValueSource(ints = {-1, Integer.MIN_VALUE})
+    void rejectsNegativeX(int x) {
         var result = Location.create(x, 5);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError()).isEqualTo(GeneralErrors.valueIsOutOfRange("x", x, 1, 10));
+        assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterOrEqual("x", x, 0));
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {0, 11})
-    void rejectsYOutsideBoard(int y) {
+    @ValueSource(ints = {-1, Integer.MIN_VALUE})
+    void rejectsNegativeY(int y) {
         var result = Location.create(5, y);
 
         assertThat(result.isFailure()).isTrue();
-        assertThat(result.getError()).isEqualTo(GeneralErrors.valueIsOutOfRange("y", y, 1, 10));
+        assertThat(result.getError()).isEqualTo(GeneralErrors.valueMustBeGreaterOrEqual("y", y, 0));
     }
 
     @Test
     void mustCreateThrowsForInvalidCoordinates() {
-        assertThatThrownBy(() -> Location.mustCreate(0, 5)).isInstanceOf(DomainInvariantException.class);
+        assertThatThrownBy(() -> Location.mustCreate(-1, 5)).isInstanceOf(DomainInvariantException.class);
     }
 
     @Test
@@ -75,7 +77,7 @@ class LocationTest {
     @ParameterizedTest(name = "{0}: {1} → {2}, expected distance {3}")
     @MethodSource("routes")
     void countsHorizontalAndVerticalStepsInBothDirections(String scenario, Location from, Location to,
-            int expectedSteps) {
+            long expectedSteps) {
         assertThat(from.distanceTo(to)).isEqualTo(expectedSteps);
         assertThat(to.distanceTo(from)).isEqualTo(expectedSteps);
     }
@@ -90,6 +92,8 @@ class LocationTest {
                 Arguments.of("Same cell", courier, Location.mustCreate(4, 9), 0),
                 Arguments.of("Horizontal neighbor", courier, Location.mustCreate(5, 9), 1),
                 Arguments.of("Vertical neighbor", courier, Location.mustCreate(4, 8), 1),
-                Arguments.of("Opposite corners", Location.mustCreate(1, 1), Location.mustCreate(10, 10), 18));
+                Arguments.of("Opposite corners", Location.mustCreate(1, 1), Location.mustCreate(10, 10), 18),
+                Arguments.of("Distance exceeds int range", Location.mustCreate(0, 0),
+                        Location.mustCreate(Integer.MAX_VALUE, Integer.MAX_VALUE), 2L * Integer.MAX_VALUE));
     }
 }

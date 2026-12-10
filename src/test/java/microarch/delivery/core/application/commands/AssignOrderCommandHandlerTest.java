@@ -12,7 +12,6 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Optional;
 import microarch.delivery.core.domain.model.order.Order;
-import microarch.delivery.core.domain.services.OrderDispatchService;
 import microarch.delivery.core.domain.services.OrderDispatchServiceImpl;
 import microarch.delivery.core.ports.CourierRepository;
 import microarch.delivery.core.ports.OrderRepository;
@@ -29,7 +28,7 @@ class AssignOrderCommandHandlerTest {
     void returnsErrorWithoutLoadingCouriersWhenThereIsNoCreatedOrder() {
         var result = handler.handle();
 
-        assertThat(result.getError()).isEqualTo(AssignOrderCommandHandlerImpl.Errors.noCreatedOrder());
+        assertThat(result.getError()).isEqualTo(AssignOrderCommandHandler.Errors.noCreatedOrder());
         verifyNoInteractions(couriers);
     }
 
@@ -41,7 +40,7 @@ class AssignOrderCommandHandlerTest {
 
         var result = handler.handle();
 
-        assertThat(result.getError()).isEqualTo(OrderDispatchService.Errors.noEligibleCourier());
+        assertThat(result.getError()).isEqualTo(AssignOrderCommandHandler.Errors.noEligibleCourier());
         assertThat(order.getStatus()).isEqualTo(Order.Status.CREATED);
         verify(orders, never()).update(order);
         verify(couriers, never()).update(any());

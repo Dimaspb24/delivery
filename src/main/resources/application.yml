@@ -13,6 +13,10 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+  quartz:
+    properties:
+      org.quartz.jobStore.misfireThreshold: 1000
+
   kafka:
     bootstrap-servers: ${KAFKA_HOST:localhost:9092}
     consumer:
@@ -29,6 +33,9 @@ spring:
     name: delivery
 
 app:
+  jobs:
+    assign-orders:
+      interval: ${ASSIGN_ORDERS_INTERVAL:1s}
   grpc:
     geo-service:
       host: ${GEO_SERVICE_GRPC_HOST:0.0.0.0}
