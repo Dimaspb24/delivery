@@ -7,8 +7,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import libs.ddd.DomainEventPublisher;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
@@ -28,8 +30,9 @@ class CompleteOrderCommandHandlerTest {
     private final OrderRepository orders = mock(OrderRepository.class);
     private final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     private final SimpleTransactionStatus transaction = new SimpleTransactionStatus();
+    private final DomainEventPublisher events = mock(DomainEventPublisher.class);
     private final CompleteOrderCommandHandler handler =
-            new CompleteOrderCommandHandlerImpl(couriers, orders, new TransactionTemplate(transactionManager));
+            new CompleteOrderCommandHandlerImpl(couriers, orders, new TransactionTemplate(transactionManager), events);
 
     @BeforeEach
     void prepareTransaction() {
@@ -54,6 +57,7 @@ class CompleteOrderCommandHandlerTest {
                 .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED));
         verify(couriers).update(courier);
         verify(orders).update(order);
+        verify(events).publish(List.of(order));
     }
 
     @Test

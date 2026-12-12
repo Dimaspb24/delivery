@@ -17,6 +17,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.Volume;
+import microarch.delivery.core.domain.model.order.events.OrderAssignedDomainEvent;
+import microarch.delivery.core.domain.model.order.events.OrderCompletedDomainEvent;
 
 @Entity
 @Table(name = "orders")
@@ -67,6 +69,7 @@ public class Order extends Aggregate<UUID> {
         }
 
         status = Status.ASSIGNED;
+        raiseDomainEvent(new OrderAssignedDomainEvent(getId()));
         return UnitResult.success();
     }
 
@@ -76,6 +79,7 @@ public class Order extends Aggregate<UUID> {
         }
 
         status = Status.COMPLETED;
+        raiseDomainEvent(new OrderCompletedDomainEvent(getId()));
         return UnitResult.success();
     }
 

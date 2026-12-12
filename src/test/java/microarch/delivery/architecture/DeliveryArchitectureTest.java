@@ -35,6 +35,7 @@ class DeliveryArchitectureTest {
     private static final String ADAPTERS = "microarch.delivery.adapters..";
     private static final String HTTP_ADAPTER = "microarch.delivery.adapters.in.http..";
     private static final String KAFKA_ADAPTER = "microarch.delivery.adapters.in.kafka..";
+    private static final String KAFKA_PRODUCER = "microarch.delivery.adapters.out.kafka..";
     private static final String QUARTZ_ADAPTER = "microarch.delivery.adapters.in.quartz..";
     private static final String POSTGRES_ADAPTER = "microarch.delivery.adapters.out.postgres..";
     private static final String GRPC_ADAPTER = "microarch.delivery.adapters.out.grpc..";
@@ -65,7 +66,8 @@ class DeliveryArchitectureTest {
                 .domainServices(DOMAIN_SERVICES)
                 .applicationServices(APPLICATION, PORTS)
                 .adapter("HTTP", resideInAPackage(HTTP_ADAPTER).or(exceptionHandler))
-                .adapter("Kafka", KAFKA_ADAPTER)
+                .adapter("Kafka consumer", KAFKA_ADAPTER)
+                .adapter("Kafka producer", KAFKA_PRODUCER)
                 .adapter("Quartz", QUARTZ_ADAPTER)
                 .adapter("PostgreSQL", POSTGRES_ADAPTER)
                 .adapter("Geo gRPC", GRPC_ADAPTER)
@@ -75,7 +77,8 @@ class DeliveryArchitectureTest {
                         compositionRoot.or(resideInAPackage(DDD)).or(resideInAPackage(ERRORS)))
                 .check(PRODUCTION);
 
-        noClasses().that(resideInAnyPackage(HTTP_ADAPTER, KAFKA_ADAPTER, QUARTZ_ADAPTER).or(exceptionHandler))
+        noClasses().that(resideInAnyPackage(HTTP_ADAPTER, KAFKA_ADAPTER, KAFKA_PRODUCER, QUARTZ_ADAPTER)
+                .or(exceptionHandler))
                 .should().dependOnClassesThat().resideInAPackage(DOMAIN)
                 .check(PRODUCTION);
 

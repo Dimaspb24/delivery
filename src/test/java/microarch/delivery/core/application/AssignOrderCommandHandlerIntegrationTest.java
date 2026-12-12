@@ -5,12 +5,14 @@ import static microarch.delivery.fixtures.DeliveryFixtures.newCourierWithAssignm
 import static microarch.delivery.fixtures.DeliveryFixtures.newOrder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
 import microarch.delivery.core.application.commands.AssignOrderCommandHandler;
 import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.CourierRepository;
+import microarch.delivery.core.ports.OrderEventPublisher;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +28,8 @@ class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBa
 
     @Autowired
     private AssignOrderCommandHandler dispatch;
+    @Autowired
+    private OrderEventPublisher orderEvents;
 
     @Test
     void dispatchCommitsOrderAndCourierTogether() {
@@ -56,5 +60,6 @@ class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBa
         assertThat(orderRepository.findAnyCreated().map(Order::getId)).contains(order.getId());
         assertThat(courierRepository.findById(available.getId()).orElseThrow().getAssignments()).isEmpty();
         assertThat(courierRepository.findById(existing.getId()).orElseThrow().getAssignments()).hasSize(1);
+        verifyNoInteractions(orderEvents);
     }
 }

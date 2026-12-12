@@ -1,5 +1,7 @@
 package microarch.delivery.core.application.commands;
 
+import java.util.List;
+import libs.ddd.DomainEventPublisher;
 import libs.errs.Error;
 import libs.errs.Result;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ public class AssignOrderCommandHandlerImpl implements AssignOrderCommandHandler 
     private final OrderRepository orders;
     private final CourierRepository couriers;
     private final OrderDispatchService dispatchService;
+    private final DomainEventPublisher events;
 
     @Override
     @Transactional
@@ -31,6 +34,7 @@ public class AssignOrderCommandHandlerImpl implements AssignOrderCommandHandler 
                 .onSuccess(courier -> {
                     orders.update(order);
                     couriers.update(courier);
+                    events.publish(List.of(order));
                 })
                 .mapError(error -> error.getCode().equals(OrderDispatchService.Errors.noEligibleCourier().getCode())
                         ? Errors.noEligibleCourier()

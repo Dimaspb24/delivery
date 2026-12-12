@@ -1,6 +1,8 @@
 package microarch.delivery.core.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.util.UUID;
 import microarch.delivery.adapters.out.postgres.PostgresIntegrationTestBase;
@@ -21,6 +23,8 @@ import microarch.delivery.core.domain.model.Location;
 import microarch.delivery.core.domain.model.courier.Assignment.AssignmentStatus;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.CourierRepository;
+import microarch.delivery.core.ports.OrderEventPublisher;
+import microarch.delivery.core.ports.OrderIntegrationEvent;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +49,8 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
     private CourierRepository couriers;
     @Autowired
     private OrderRepository orders;
+    @Autowired
+    private OrderEventPublisher orderEvents;
 
     @Test
     void deliversOrderAndRemovesItFromOpenOrders() {
@@ -52,6 +58,7 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
         var orderCommand = CreateOrderCommand.create(orderId, "Spain", "Madrid", "Calle Mayor", "10", "2", 5)
                 .getValueOrThrow();
         createOrder.handle(orderCommand).getValueOrThrow();
+        verifyNoInteractions(orderEvents);
         var courierId = createCourier.handle(CreateCourierCommand.create("Alex").getValueOrThrow()).getValueOrThrow();
         assertThat(getCouriers.handle()).containsExactly(new CourierDto(courierId, "Alex", new LocationDto(1, 1)));
 
@@ -80,6 +87,10 @@ class DeliveryUseCasesIntegrationTest extends PostgresIntegrationTestBase {
         assertThat(orders.findById(orderId).orElseThrow().getStatus()).isEqualTo(Order.Status.COMPLETED);
         assertThat(couriers.findById(courierId).orElseThrow().getAssignments()).singleElement()
                 .satisfies(assignment -> assertThat(assignment.getStatus()).isEqualTo(AssignmentStatus.COMPLETED));
+        var published = inOrder(orderEvents);
+        published.verify(orderEvents).publish(new OrderIntegrationEvent(orderId, OrderIntegrationEvent.Type.ASSIGNED));
+        published.verify(orderEvents).publish(new OrderIntegrationEvent(orderId, OrderIntegrationEvent.Type.COMPLETED));
+        published.verifyNoMoreInteractions();
     }
 
     @Test
