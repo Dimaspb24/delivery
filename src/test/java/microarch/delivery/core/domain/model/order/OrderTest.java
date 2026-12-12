@@ -59,7 +59,11 @@ class OrderTest {
         assertThat(order.getStatus()).isEqualTo(Order.Status.ASSIGNED);
         assertThat(order.getDomainEvents()).singleElement()
                 .isInstanceOfSatisfying(OrderAssignedDomainEvent.class,
-                        assigned -> assertThat(assigned.getOrderId()).isEqualTo(BASKET_ID));
+                        assigned -> {
+                            assertThat(assigned.getOrderId()).isEqualTo(BASKET_ID);
+                            assertThat(assigned.getEventId().version()).isEqualTo(7);
+                            assertThat(assigned.getEventId().variant()).isEqualTo(2);
+                        });
 
         var completion = order.complete();
         assertThat(completion.isSuccess()).isTrue();

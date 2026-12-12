@@ -12,11 +12,13 @@ import microarch.delivery.core.application.commands.AssignOrderCommandHandler;
 import microarch.delivery.core.domain.model.Volume;
 import microarch.delivery.core.domain.model.order.Order;
 import microarch.delivery.core.ports.CourierRepository;
-import microarch.delivery.core.ports.OrderEventPublisher;
+import microarch.delivery.core.ports.DomainEventProducer;
 import microarch.delivery.core.ports.OrderRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBase {
 
@@ -29,7 +31,26 @@ class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBa
     @Autowired
     private AssignOrderCommandHandler dispatch;
     @Autowired
-    private OrderEventPublisher orderEvents;
+    private DomainEventProducer orderEvents;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate transactions;
+
+    @Test
+    void rollsBackTheOutboxEntryWithTheOrderEvenAfterSuccessfulDispatch() {
+        var order = newOrder();
+        orderRepository.add(order);
+        courierRepository.add(newCourier());
+
+        transactions.executeWithoutResult(transaction -> {
+            assertThat(dispatch.handle().isSuccess()).isTrue();
+            transaction.setRollbackOnly();
+        });
+
+        assertThat(orderRepository.findById(order.getId()).orElseThrow().getStatus()).isEqualTo(Order.Status.CREATED);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox", Long.class)).isZero();
+    }
 
     @Test
     void dispatchCommitsOrderAndCourierTogether() {
@@ -61,5 +82,6 @@ class AssignOrderCommandHandlerIntegrationTest extends PostgresIntegrationTestBa
         assertThat(courierRepository.findById(available.getId()).orElseThrow().getAssignments()).isEmpty();
         assertThat(courierRepository.findById(existing.getId()).orElseThrow().getAssignments()).hasSize(1);
         verifyNoInteractions(orderEvents);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox", Long.class)).isZero();
     }
 }

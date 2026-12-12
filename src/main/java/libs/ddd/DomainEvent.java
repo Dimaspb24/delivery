@@ -1,6 +1,8 @@
 package libs.ddd;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.uuid.Generators;
+import com.fasterxml.uuid.impl.TimeBasedEpochRandomGenerator;
 import lombok.Getter;
 import org.springframework.context.ApplicationEvent;
 
@@ -9,16 +11,14 @@ import java.util.UUID;
 
 @Getter
 public abstract class DomainEvent extends ApplicationEvent {
-    private final UUID eventId = UUID.randomUUID();
-    private final Instant occurredOnUtc = Instant.now();
+    private static final TimeBasedEpochRandomGenerator EVENT_IDS = Generators.timeBasedEpochRandomGenerator();
 
-    public DomainEvent(Object source) {
-        super(source);
-    }
+    private final Instant occurredOnUtc;
+    private final UUID eventId;
 
-    // Fake Ctr for Jackson / JPA
     protected DomainEvent() {
-        super("default");
+        this.eventId = EVENT_IDS.generate();
+        this.occurredOnUtc = Instant.now();
     }
 
     @JsonIgnore
